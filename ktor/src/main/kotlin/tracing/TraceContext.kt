@@ -2,11 +2,11 @@ package fr.shikkanime.ktor.tracing
 
 import io.ktor.server.application.ApplicationCall
 import io.ktor.util.AttributeKey
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 import java.security.SecureRandom
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
-import kotlin.coroutines.coroutineContext
 
 /** HTTP header carrying the W3C Trace Context version, trace identifier, parent span, and flags. */
 const val TRACEPARENT_HEADER: String = "traceparent"
@@ -45,7 +45,7 @@ class TraceContextElement(
  * @return the active [TraceContext], or `null` outside a traced execution flow.
  */
 suspend fun currentTraceContext(): TraceContext? =
-    coroutineContext[TraceContextElement]?.traceContext
+    currentCoroutineContext()[TraceContextElement]?.traceContext
 
 /**
  * Executes [block] with [context] bound to the coroutine context.

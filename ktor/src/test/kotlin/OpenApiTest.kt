@@ -17,6 +17,7 @@ class OpenApiTest {
     @Serializable
     data class MovieDto(val id: Int, val title: String)
 
+    @Suppress("unused")
     @RestController("/api/movies")
     class MovieController : IController {
 

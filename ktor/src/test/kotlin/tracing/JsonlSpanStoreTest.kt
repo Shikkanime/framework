@@ -293,6 +293,9 @@ class JsonlSpanStoreTest {
             assertEquals(slowErrorId, errorPage.data.single().traceId)
             assertEquals(listOf(fastId), secondPage.data.map(TraceSummaryDto::traceId))
             assertNull(store.findByTraceId("not-a-trace-id"))
+
+            store.clear()
+            assertTrue(store.snapshot().isEmpty())
         }
     }
 }

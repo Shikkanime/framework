@@ -12,8 +12,11 @@ import fr.shikkanime.ktor.configureDefaultModules
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.options
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.server.response.respondText
+import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.Serializable
@@ -85,12 +88,18 @@ class TracingPluginTest {
                     )
                     routing {
                         ControllerBinder.register(this, listOf(ItemController(store)))
+                        get("/api/raw-context") {
+                            call.respondText(call.traceContext?.traceId.orEmpty())
+                        }
                     }
                 }
 
                 // When
                 val response = client.get("/api/items/42?email=user@example.com") {
                     header(HttpHeaders.Origin, "https://app.shikkanime.fr")
+                    header(TRACEPARENT_HEADER, "00-$incomingTraceId-$incomingSpanId-01")
+                }
+                val contextResponse = client.get("/api/raw-context") {
                     header(TRACEPARENT_HEADER, "00-$incomingTraceId-$incomingSpanId-01")
                 }
                 val preflight = client.options("/api/items/42") {
@@ -101,6 +110,7 @@ class TracingPluginTest {
 
                 // Then
                 assertEquals(HttpStatusCode.OK, response.status)
+                assertEquals(incomingTraceId, contextResponse.bodyAsText())
                 val echoed = response.headers[TRACEPARENT_HEADER]
                 assertNotNull(echoed)
                 val parts = echoed!!.split('-')

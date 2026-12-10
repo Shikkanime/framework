@@ -39,6 +39,7 @@ class ContentNegotiationTest {
         val extra: String = "extra"
     )
 
+    @Suppress("unused")
     @RestController("/api/test-negotiation")
     class NegotiationTestController : IController {
         @GetMapping

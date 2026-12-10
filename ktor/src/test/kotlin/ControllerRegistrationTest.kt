@@ -37,6 +37,7 @@ class ControllerRegistrationTest {
         val title: String
     )
 
+    @Suppress("unused")
     @RestController("/api/books")
     class BookController : IController {
         @GetMapping("/{id}")
@@ -106,6 +107,7 @@ class ControllerRegistrationTest {
         @Max(20, "Size ends at 20") val size: Int = 20
     )
 
+    @Suppress("unused")
     @RestController("/api/paged")
     class PagedController : IController {
 
@@ -122,6 +124,7 @@ class ControllerRegistrationTest {
     }
 
     /** [RestController] with a method that has no mapping annotation: must not be bound. */
+    @Suppress("unused")
     @RestController("/api/extra")
     class ExtraController : IController {
         fun unannotated(): String =

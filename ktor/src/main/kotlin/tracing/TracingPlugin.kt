@@ -246,7 +246,7 @@ internal fun formatRouteTemplate(node: RoutingNode): String {
 
                 is PathSegmentWildcardRouteSelector -> "*"
                 is PathSegmentTailcardRouteSelector ->
-                    if (selector.name.isBlank()) "{...}" else "${selector.prefix.orEmpty()}{${selector.name}...}"
+                    if (selector.name.isBlank()) "{...}" else "${selector.prefix}{${selector.name}...}"
 
                 else -> null
             }

@@ -3,7 +3,6 @@ package fr.shikkanime.ktor
 import io.ktor.server.application.ApplicationCall
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.runBlocking
 import kotlin.uuid.Uuid
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -106,6 +105,7 @@ class ControllerArgumentResolverTest {
             assertTrue(args.values.contains(3.14159))
             assertTrue(args.values.contains(true))
             assertTrue(args.values.contains(TestStatus.ACTIVE))
+            assertTrue(args.values.none { it == TestStatus.INACTIVE })
             assertTrue(args.values.contains(targetUuid))
             assertTrue(args.values.contains(null))
         }
@@ -196,13 +196,11 @@ class ControllerArgumentResolverTest {
 
             // When / Then
             assertThrows<InvalidParameterException> {
-                runBlocking {
-                    ControllerArgumentResolver.resolve(
-                        call,
-                        SampleController::headerEndpoint,
-                        SampleController()
-                    )
-                }
+                ControllerArgumentResolver.resolve(
+                    call,
+                    SampleController::headerEndpoint,
+                    SampleController()
+                )
             }
         }
     }
@@ -255,13 +253,11 @@ class ControllerArgumentResolverTest {
 
             // When / Then
             assertThrows<InvalidParameterException> {
-                runBlocking {
-                    ControllerArgumentResolver.resolve(
-                        call,
-                        SampleController::requiredModelAttributeEndpoint,
-                        SampleController()
-                    )
-                }
+                ControllerArgumentResolver.resolve(
+                    call,
+                    SampleController::requiredModelAttributeEndpoint,
+                    SampleController()
+                )
             }
         }
 
@@ -274,13 +270,11 @@ class ControllerArgumentResolverTest {
 
             // When / Then
             assertThrows<InvalidParameterException> {
-                runBlocking {
-                    ControllerArgumentResolver.resolve(
-                        call,
-                        SampleController::modelAttributeEndpoint,
-                        SampleController()
-                    )
-                }
+                ControllerArgumentResolver.resolve(
+                    call,
+                    SampleController::modelAttributeEndpoint,
+                    SampleController()
+                )
             }
         }
     }

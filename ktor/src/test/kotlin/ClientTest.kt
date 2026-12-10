@@ -28,6 +28,7 @@ class ClientTest {
     @Serializable
     data class TestData(val id: Int, val name: String, val active: Boolean = true)
 
+    @Suppress("unused")
     @RestController("/api/client-test")
     class ClientTestController : IController {
         @GetMapping

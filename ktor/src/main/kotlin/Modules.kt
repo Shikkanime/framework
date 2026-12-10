@@ -1,6 +1,8 @@
 package fr.shikkanime.ktor
 
+import fr.shikkanime.ktor.tracing.NoopSpanExporter
 import fr.shikkanime.ktor.tracing.SkipTracingPlugin
+import fr.shikkanime.ktor.tracing.SpanExporter
 import fr.shikkanime.ktor.tracing.SpanReader
 import fr.shikkanime.ktor.tracing.TRACEPARENT_HEADER
 import fr.shikkanime.ktor.tracing.TRACESTATE_HEADER

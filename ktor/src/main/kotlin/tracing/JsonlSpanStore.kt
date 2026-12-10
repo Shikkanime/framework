@@ -5,7 +5,6 @@ import fr.shikkanime.core.pagination.Page
 import fr.shikkanime.core.pagination.PageRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import java.io.BufferedWriter
 import java.nio.charset.StandardCharsets
@@ -38,7 +37,7 @@ import kotlin.concurrent.thread
  * @property directory root directory holding per-service trace folders.
  * @property service validated service directory name (`[A-Za-z0-9._-]{1,64}`).
  * @property retention duration after which past daily trace files are deleted (minimum 1 day).
- * @property queueCapacity bounded in-memory queue capacity between request threads and writer.
+ * @param queueCapacity bounded in-memory queue capacity between request threads and writer.
  * @property clock UTC clock used for daily file rotation and retention calculations.
  */
 class JsonlSpanStore(
@@ -348,7 +347,6 @@ class JsonlSpanStore(
         private val DEFAULT_RETENTION: Duration = Duration.ofDays(DEFAULT_RETENTION_DAYS)
         private val logger = LoggerFactory.getLogger(JsonlSpanStore::class.java)
 
-        @OptIn(ExperimentalSerializationApi::class)
         private val lineJson: Json = Json {
             encodeDefaults = true
             ignoreUnknownKeys = true

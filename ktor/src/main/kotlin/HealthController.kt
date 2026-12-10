@@ -3,6 +3,7 @@ package fr.shikkanime.ktor
 /**
  * Built-in UP controller exposing `GET /health` and returning `OK` for consumers of [configureDefaultModules].
  */
+@Suppress("unused")
 @RestController("/health")
 class HealthController : IController {
     @Operation(summary = "Health check", description = "Returns OK when the service is UP")

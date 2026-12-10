@@ -64,6 +64,7 @@ data class TraceQuery(
  * Registered via `Route.configureTracingRoutes(reader, path)` so consumers can mount it cleanly
  * alongside Swagger or inside future authenticated routing blocks.
  */
+@Suppress("unused")
 @RestController("")
 internal class TracingController(
     private val reader: SpanReader

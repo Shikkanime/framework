@@ -11,11 +11,11 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 class TracingClientPluginTest {
 
@@ -119,10 +119,8 @@ class TracingClientPluginTest {
             }
 
             // When
-            val thrown = assertThrows(IllegalStateException::class.java) {
-                kotlinx.coroutines.runBlocking {
-                    client.get("https://api.shikkanime.fr/fail")
-                }
+            val thrown = assertThrows<IllegalStateException> {
+                client.get("https://api.shikkanime.fr/fail")
             }
             client.close()
 
