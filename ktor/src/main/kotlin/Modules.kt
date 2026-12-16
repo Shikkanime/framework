@@ -44,7 +44,8 @@ fun Application.configureDefaultModules(
     tracing: TracingConfig = TracingConfig()
 ) {
     configureTracing(tracing)
-    install(ResponseSizeRecorder)
+    if (pluginOrNull(ResponseSizeRecorder) == null)
+        install(ResponseSizeRecorder)
     configureContentNegotiation(*extraModules)
     configureCompression()
     configureCORS(tracing)

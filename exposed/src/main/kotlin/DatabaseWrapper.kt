@@ -2,6 +2,10 @@ package fr.shikkanime.exposed
 
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
+import fr.shikkanime.core.telemetry.DatabasePoolMetricsProvider
+import fr.shikkanime.core.telemetry.DatabasePoolSnapshot
+import fr.shikkanime.core.telemetry.TelemetryContextHolder
+import fr.shikkanime.core.telemetry.TelemetryRegistry
 import liquibase.command.CommandScope
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.jdbc.Database
@@ -41,6 +45,8 @@ class DatabaseWrapper(
         }
     private val threadLocal = ThreadLocal<JdbcTransaction>()
     private val tables = mutableListOf<Table>()
+    private var dataSource: HikariDataSource? = null
+    private var poolProvider: DatabasePoolMetricsProvider? = null
 
     /**
      * Executes [block] in an Exposed transaction.
@@ -59,13 +65,18 @@ class DatabaseWrapper(
         return transaction {
             threadLocal.set(this)
             addLogger(SqlOutCustomLogger)
+            registerInterceptor(DatabaseTelemetryInterceptor)
+            var rolledBack = false
 
             try {
                 block()
             } catch (e: Exception) {
+                rolledBack = true
                 rollback()
                 throw e
             } finally {
+                TelemetryContextHolder.current()
+                    ?.recordDbTransaction(rolledBack)
                 threadLocal.remove()
             }
         }
@@ -85,13 +96,46 @@ class DatabaseWrapper(
      *
      * @return the connected Exposed [Database].
      */
-    fun connect(): Database =
-        Database.connect(datasource = HikariDataSource(hikariConfig))
+    fun connect(): Database {
+        val hikariDataSource = HikariDataSource(hikariConfig)
+        dataSource = hikariDataSource
+        val provider = DatabasePoolMetricsProvider {
+            val poolBean = hikariDataSource.hikariPoolMXBean ?: return@DatabasePoolMetricsProvider null
+            DatabasePoolSnapshot(
+                poolName = hikariDataSource.poolName,
+                activeConnections = poolBean.activeConnections,
+                idleConnections = poolBean.idleConnections,
+                totalConnections = poolBean.totalConnections,
+                threadsAwaitingConnection = poolBean.threadsAwaitingConnection,
+                maxPoolSize = hikariConfig.maximumPoolSize
+            )
+        }
+        poolProvider = provider
+        TelemetryRegistry.registerDatabasePool(provider)
+
+        return Database.connect(datasource = hikariDataSource)
             .also { database ->
                 synchronized(wrappersByDatabase) {
                     wrappersByDatabase[database] = this
                 }
             }
+    }
+
+    /**
+     * Unregisters pool telemetry and closes the underlying HikariCP data source when connected.
+     */
+    fun close() {
+        poolProvider?.let(TelemetryRegistry::unregisterDatabasePool)
+        poolProvider = null
+        dataSource?.let { source ->
+            synchronized(wrappersByDatabase) {
+                wrappersByDatabase.entries
+                    .removeAll { it.value === this }
+            }
+            source.close()
+        }
+        dataSource = null
+    }
 
     /**
      * Creates all registered Exposed tables that do not already exist.

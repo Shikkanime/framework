@@ -1,5 +1,8 @@
 package fr.shikkanime.cache
 
+import fr.shikkanime.core.telemetry.CacheOutcome
+import fr.shikkanime.core.telemetry.TelemetryContextHolder
+import fr.shikkanime.core.telemetry.TelemetryRegistry
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.serializer
 import kotlin.time.Duration
@@ -68,6 +71,7 @@ class Cache(
      * saving the result in both L1 and Valkey L2.
      *
      * @param T The payload type.
+     * @param bucket Logical grouping bucket name.
      * @param fullKey Composite versioned key.
      * @param ttl Expiration duration for stored entries.
      * @param loader Fallback suspending supplier.
@@ -75,21 +79,33 @@ class Cache(
      * @return The retrieved or freshly loaded item.
      */
     private suspend fun <T> loadAndStore(
+        bucket: String,
         fullKey: String,
         ttl: Duration,
         loader: suspend () -> T,
         serializer: KSerializer<T>
     ): T {
         l1.get(fullKey)
-            ?.let { return it as T }
+            ?.let {
+                TelemetryContextHolder.current()
+                    ?.recordCacheL1Hit()
+                TelemetryRegistry.recordCacheEvent(bucket, CacheOutcome.L1_HIT)
+                return it as T
+            }
 
         valkeyWrapper.get(fullKey)
             ?.let {
                 val value = codec.decode(it, serializer)
                 l1.put(fullKey, value, ttl)
+                TelemetryContextHolder.current()
+                    ?.recordCacheL2Hit()
+                TelemetryRegistry.recordCacheEvent(bucket, CacheOutcome.L2_HIT)
                 return value
             }
 
+        TelemetryContextHolder.current()
+            ?.recordCacheMiss()
+        TelemetryRegistry.recordCacheEvent(bucket, CacheOutcome.MISS)
         val value = loader()
         l1.put(fullKey, value, ttl)
         valkeyWrapper.set(fullKey, codec.encode(value, serializer), ttl)
@@ -119,7 +135,7 @@ class Cache(
     ): T {
         val fullKey = fullKey(bucket, readVersion(bucket), key)
         return singleFlight.doOnce(fullKey) {
-            loadAndStore(fullKey, ttl, loader, serializer)
+            loadAndStore(bucket, fullKey, ttl, loader, serializer)
         }
     }
 

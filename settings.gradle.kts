@@ -29,6 +29,7 @@ include(
     ":ktor",
     ":ktor-test",
     ":cache",
+    ":monitoring",
     ":koin",
     ":koin-exposed",
     ":plugin"
