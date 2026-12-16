@@ -101,11 +101,11 @@ class DatabaseWrapper(
      *
      * The schema operation is protected by Exposed's database lock.
      *
-     * @return [Unit].
      * @see [dropSchema]
      */
-    fun initializeSchema(): Unit =
+    fun initializeSchema() {
         inTransaction { withDataBaseLock { SchemaUtils.create(*tables.toTypedArray()) } }
+    }
 
     /**
      * Applies pending Liquibase changesets from [changelogFile].
@@ -114,11 +114,10 @@ class DatabaseWrapper(
      * repeated calls idempotent.
      *
      * @param changelogFile changelog location understood by Liquibase, such as a classpath XML file.
-     * @return [Unit].
      * @throws Exception when Liquibase cannot load or apply the changelog.
      * @see [initializeSchema]
      */
-    fun migrateSchema(changelogFile: String): Unit =
+    fun migrateSchema(changelogFile: String) {
         inTransaction {
             withDataBaseLock {
                 CommandScope("update")
@@ -129,17 +128,18 @@ class DatabaseWrapper(
                     .execute()
             }
         }
+    }
 
     /**
      * Drops all registered Exposed tables.
      *
      * The schema operation is protected by Exposed's database lock.
      *
-     * @return [Unit].
      * @see [initializeSchema]
      */
-    fun dropSchema(): Unit =
+    fun dropSchema() {
         inTransaction { withDataBaseLock { SchemaUtils.drop(*tables.toTypedArray()) } }
+    }
 
     companion object {
         private val wrappersByDatabase = mutableMapOf<Database, DatabaseWrapper>()

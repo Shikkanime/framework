@@ -66,8 +66,9 @@ class L1Cache(private val maxSize: Int = 10_000, private val defaultTtl: Duratio
      * @see [get]
      */
     @Synchronized
-    fun put(key: String, value: Any?): Unit =
+    fun put(key: String, value: Any?) {
         put(key, value, defaultTtl)
+    }
 
     /**
      * Evicts a single entry from L1 memory by its [key].

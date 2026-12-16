@@ -18,7 +18,7 @@ class SingleFlightTest {
 
         @Test
         @DisplayName("should execute loader once and share result among concurrent callers")
-        suspend fun `should execute loader once and share result among concurrent callers`(): Unit =
+        suspend fun `should execute loader once and share result among concurrent callers`() =
             coroutineScope {
             // Given
             val singleFlight = SingleFlight()
@@ -67,7 +67,7 @@ class SingleFlightTest {
 
         @Test
         @DisplayName("should execute loaders independently for different keys")
-        suspend fun `should execute loaders independently for different keys`(): Unit =
+        suspend fun `should execute loaders independently for different keys`() =
             coroutineScope {
             // Given
             val singleFlight = SingleFlight()
@@ -95,7 +95,7 @@ class SingleFlightTest {
 
         @Test
         @DisplayName("should propagate exception to all waiting callers when loader fails")
-        suspend fun `should propagate exception to all waiting callers when loader fails`(): Unit =
+        suspend fun `should propagate exception to all waiting callers when loader fails`() =
             coroutineScope {
             // Given
             val singleFlight = SingleFlight()
