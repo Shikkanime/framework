@@ -10,14 +10,11 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 sealed class MessageDto {
-    abstract val status: Status
-    abstract val message: String
-
     /**
      * Categories supported by framework-generated messages.
      */
     enum class Status {
-        /** Indicates that the request could not be processed successfully. */
+        // Indicates that the request could not be processed successfully.
         ERROR
     }
 
@@ -30,20 +27,12 @@ sealed class MessageDto {
          *
          * @param message human-readable error description.
          * @return serializable error response.
+         * @see [ErrorMessageDto]
          */
         fun error(message: String): ErrorMessageDto =
             ErrorMessageDto(message = message)
     }
-}
 
-/**
- * Serializable error payload returned for validation and unexpected controller failures.
- *
- * @property status error category, fixed to [MessageDto.Status.ERROR] by default.
- * @property message human-readable error description.
- */
-@Serializable
-data class ErrorMessageDto(
-    override val status: Status = Status.ERROR,
-    override val message: String
-) : MessageDto()
+    abstract val status: Status
+    abstract val message: String
+}

@@ -24,8 +24,10 @@ internal class FileLogHandler(
     private var disabled = false
 
     override fun publish(record: LogRecord?) {
-        if (disabled || record == null) return
-        if (!isLoggable(record)) return
+        if (disabled || record == null)
+            return
+        if (!isLoggable(record))
+            return
 
         try {
             fileWriter.write(logFormatter.format(record))

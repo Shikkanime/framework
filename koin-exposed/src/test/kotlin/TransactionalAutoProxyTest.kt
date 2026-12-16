@@ -46,8 +46,11 @@ class TransactionalAutoProxyTest {
     }
 
     class AmbiguousServiceImpl : AmbiguousFirstService, AmbiguousSecondService {
-        override fun first(): Int = 1
-        override fun second(): Int = 2
+        override fun first(): Int =
+            1
+
+        override fun second(): Int =
+            2
     }
 
     @BeforeEach
@@ -59,14 +62,20 @@ class TransactionalAutoProxyTest {
     @DisplayName("Given a Koin registry with a @Transactional service")
     inner class GivenTransactionalService {
         @Test
+        @DisplayName("should wrap the scanned implementation in a transactional proxy")
         fun `should wrap the scanned implementation in a transactional proxy`() {
             // Given
-            val databaseName = "auto_proxy_${UUID.randomUUID().toString().replace("-", "")}"
+            val databaseName = "auto_proxy_${
+                UUID.randomUUID()
+                    .toString()
+                    .replace("-", "")
+            }"
             DatabaseWrapper(
                 jdbcUrl = "jdbc:h2:mem:$databaseName;DB_CLOSE_DELAY=-1",
                 driverClassName = "org.h2.Driver",
                 maximumPoolSize = 1
-            ).connect()
+            )
+                .connect()
 
             val koin = startKoin {
                 modules(
@@ -74,7 +83,8 @@ class TransactionalAutoProxyTest {
                         single { TransactionAwareServiceImpl() }
                     }
                 )
-            }.koin
+            }
+                .koin
 
             // When
             val replaced = applyTransactionalProxies(koin)
@@ -92,6 +102,7 @@ class TransactionalAutoProxyTest {
     @DisplayName("Given a Koin registry without transactional services")
     inner class GivenPlainService {
         @Test
+        @DisplayName("should leave plain implementations untouched")
         fun `should leave plain implementations untouched`() {
             // Given
             val koin = startKoin {
@@ -100,7 +111,8 @@ class TransactionalAutoProxyTest {
                         single<PlainService> { PlainServiceImpl() }
                     }
                 )
-            }.koin
+            }
+                .koin
 
             // When
             val replaced = applyTransactionalProxies(koin)
@@ -117,6 +129,7 @@ class TransactionalAutoProxyTest {
     @DisplayName("Given a Koin registry with an implementation of two @Transactional interfaces")
     inner class GivenAmbiguousImplementation {
         @Test
+        @DisplayName("should fail with an explicit error")
         fun `should fail with an explicit error`() {
             // Given
             val koin = startKoin {
@@ -125,7 +138,8 @@ class TransactionalAutoProxyTest {
                         single { AmbiguousServiceImpl() }
                     }
                 )
-            }.koin
+            }
+                .koin
 
             // When / Then
             try {

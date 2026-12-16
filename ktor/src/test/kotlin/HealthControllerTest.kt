@@ -21,7 +21,8 @@ class HealthControllerTest {
     @DisplayName("tests for the auto-registered health endpoint")
     inner class HealthEndpointTests {
         @Test
-        fun `should respond OK with HTTP 200 when only configureDefaultModules is applied`() =
+        @DisplayName("should respond OK with HTTP 200 when only configureDefaultModules is applied")
+        fun `should respond OK with HTTP 200 when only configureDefaultModules is applied`() {
             testApplication {
                 // Given / When
                 configureApplication()
@@ -31,5 +32,6 @@ class HealthControllerTest {
                 assertEquals(HttpStatusCode.OK, response.status)
                 assertEquals("OK", response.bodyAsText())
             }
+        }
     }
 }

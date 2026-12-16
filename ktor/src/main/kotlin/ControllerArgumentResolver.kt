@@ -1,7 +1,7 @@
 package fr.shikkanime.ktor
 
-import io.ktor.server.application.*
-import io.ktor.server.request.*
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.request.receive
 import kotlin.reflect.KClass
 import kotlin.reflect.KFunction
 import kotlin.reflect.KParameter
@@ -28,6 +28,7 @@ internal object ControllerArgumentResolver {
      * @param stringValue raw parameter value.
      * @return the converted value, or `null` for a nullable parameter with no convertible value.
      * @throws InvalidParameterException when a non-nullable parameter value fails its conversion.
+     * @see [parseValue]
      */
     private fun parseParameter(kParameter: KParameter, name: String, stringValue: String): Any? {
         val kClass = kParameter.type.classifier as? KClass<*>
@@ -50,6 +51,7 @@ internal object ControllerArgumentResolver {
      * @param kClass expected runtime class, or `null` when it cannot be determined.
      * @param stringValue raw parameter value.
      * @return the converted value, or `null` when a supported conversion fails.
+     * @see [parseParameter]
      */
     private fun parseValue(kClass: KClass<*>?, stringValue: String): Any? =
         when {
@@ -80,6 +82,7 @@ internal object ControllerArgumentResolver {
      * @return the value object built from the query parameters.
      * @throws InvalidParameterException when the type has no primary constructor, or when a required
      * property is absent or cannot be converted.
+     * @see [resolve]
      */
     private fun resolveModelAttribute(call: ApplicationCall, kParameter: KParameter): Any {
         val kClass = kParameter.type.classifier as? KClass<*>
@@ -101,7 +104,8 @@ internal object ControllerArgumentResolver {
                 property.isOptional -> null
                 else -> throw InvalidParameterException("Parameter '$name' is required")
             }
-        }.toMap()
+        }
+            .toMap()
 
         return constructor.callBy(arguments)
     }
@@ -116,6 +120,7 @@ internal object ControllerArgumentResolver {
      * @param function controller function being invoked.
      * @param instance controller instance receiving the call.
      * @return parameters and resolved values suitable for `callSuspendBy`.
+     * @see [ControllerRequestHandler]
      */
     suspend fun resolve(
         call: ApplicationCall,
@@ -128,61 +133,108 @@ internal object ControllerArgumentResolver {
         if (instanceParameter != null)
             args[instanceParameter] = instance
 
-        function.parameters.forEach { kParameter ->
-            if (kParameter.hasAnnotation<QueryParam>()) {
-                val queryParamAnnotation = kParameter.findAnnotation<QueryParam>()!!
-                val stringValue = call.request.queryParameters[queryParamAnnotation.name]
-
-                if (stringValue != null) {
-                    args[kParameter] = parseParameter(
-                        kParameter,
-                        queryParamAnnotation.name,
-                        stringValue
-                    )
-                } else if (!queryParamAnnotation.required && kParameter.type.isMarkedNullable) {
-                    args[kParameter] = null
-                }
-            }
-
-            if (kParameter.hasAnnotation<ModelAttribute>()) {
-                args[kParameter] = resolveModelAttribute(call, kParameter)
-            }
-
-            if (kParameter.hasAnnotation<PathParam>()) {
-                val pathParamAnnotation = kParameter.findAnnotation<PathParam>()!!
-                val stringValue = call.parameters[pathParamAnnotation.name]
-
-                if (stringValue != null) {
-                    args[kParameter] = parseParameter(
-                        kParameter,
-                        pathParamAnnotation.name,
-                        stringValue
-                    )
-                }
-            }
-
-            if (kParameter.hasAnnotation<HttpHeader>()) {
-                val headerAnnotation = kParameter.findAnnotation<HttpHeader>()!!
-                val stringValue = call.request.headers[headerAnnotation.name]
-
-                if (stringValue != null) {
-                    args[kParameter] = parseParameter(
-                        kParameter,
-                        headerAnnotation.name,
-                        stringValue
-                    )
-                } else if (!headerAnnotation.required && kParameter.type.isMarkedNullable) {
-                    args[kParameter] = null
-                } else if (headerAnnotation.required) {
-                    throw InvalidParameterException("Header '${headerAnnotation.name}' is required")
-                }
-            }
-
-            if (kParameter.hasAnnotation<RequestBody>()) {
-                args[kParameter] = call.receive(kParameter.type.jvmErasure)
-            }
-        }
+        for (kParameter in function.parameters)
+            resolveAnnotatedParameter(call, kParameter, args)
 
         return args
+    }
+
+    /**
+     * Populates [args] for [kParameter] based on its binding annotation, if any.
+     *
+     * @param call current Ktor application call.
+     * @param kParameter parameter to inspect and resolve.
+     * @param args mutable argument map populated for invocation.
+     * @see [resolve]
+     */
+    private suspend fun resolveAnnotatedParameter(
+        call: ApplicationCall,
+        kParameter: KParameter,
+        args: MutableMap<KParameter, Any?>
+    ) {
+        when {
+            kParameter.hasAnnotation<QueryParam>() ->
+                resolveQueryParam(call, kParameter, args)
+
+            kParameter.hasAnnotation<ModelAttribute>() ->
+                args[kParameter] = resolveModelAttribute(call, kParameter)
+
+            kParameter.hasAnnotation<PathParam>() ->
+                resolvePathParam(call, kParameter, args)
+
+            kParameter.hasAnnotation<HttpHeader>() ->
+                resolveHttpHeader(call, kParameter, args)
+
+            kParameter.hasAnnotation<RequestBody>() ->
+                args[kParameter] = call.receive(kParameter.type.jvmErasure)
+        }
+    }
+
+    /**
+     * Resolves a [QueryParam]-annotated parameter from the request query string.
+     *
+     * @param call current Ktor application call.
+     * @param kParameter parameter annotated with [QueryParam].
+     * @param args mutable argument map populated for invocation.
+     * @see [resolveAnnotatedParameter]
+     */
+    private fun resolveQueryParam(
+        call: ApplicationCall,
+        kParameter: KParameter,
+        args: MutableMap<KParameter, Any?>
+    ) {
+        val annotation = kParameter.findAnnotation<QueryParam>()!!
+        val stringValue = call.request.queryParameters[annotation.name]
+        if (stringValue != null)
+            args[kParameter] = parseParameter(kParameter, annotation.name, stringValue)
+        else if (!annotation.required && kParameter.type.isMarkedNullable)
+            args[kParameter] = null
+    }
+
+    /**
+     * Resolves a [PathParam]-annotated parameter from Ktor route parameters.
+     *
+     * @param call current Ktor application call.
+     * @param kParameter parameter annotated with [PathParam].
+     * @param args mutable argument map populated for invocation.
+     * @see [resolveAnnotatedParameter]
+     */
+    private fun resolvePathParam(
+        call: ApplicationCall,
+        kParameter: KParameter,
+        args: MutableMap<KParameter, Any?>
+    ) {
+        val annotation = kParameter.findAnnotation<PathParam>()!!
+        val stringValue = call.parameters[annotation.name]
+        if (stringValue != null)
+            args[kParameter] = parseParameter(kParameter, annotation.name, stringValue)
+    }
+
+    /**
+     * Resolves an [HttpHeader]-annotated parameter from request headers.
+     *
+     * @param call current Ktor application call.
+     * @param kParameter parameter annotated with [HttpHeader].
+     * @param args mutable argument map populated for invocation.
+     * @throws InvalidParameterException when a required header is absent.
+     * @see [resolveAnnotatedParameter]
+     */
+    private fun resolveHttpHeader(
+        call: ApplicationCall,
+        kParameter: KParameter,
+        args: MutableMap<KParameter, Any?>
+    ) {
+        val annotation = kParameter.findAnnotation<HttpHeader>()!!
+        val stringValue = call.request.headers[annotation.name]
+        when {
+            stringValue != null ->
+                args[kParameter] = parseParameter(kParameter, annotation.name, stringValue)
+
+            !annotation.required && kParameter.type.isMarkedNullable ->
+                args[kParameter] = null
+
+            annotation.required ->
+                throw InvalidParameterException("Header '${annotation.name}' is required")
+        }
     }
 }

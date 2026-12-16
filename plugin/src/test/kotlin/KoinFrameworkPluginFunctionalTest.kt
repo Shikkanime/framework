@@ -19,6 +19,7 @@ class KoinFrameworkPluginFunctionalTest {
         lateinit var projectDir: File
 
         @Test
+        @DisplayName("should compile Koin annotations and resolve Service at runtime using startKoin")
         fun `should compile Koin annotations and resolve Service at runtime using startKoin`() {
             // Given
             val kotlinVersion = requireNotNull(System.getProperty("kotlinVersion")) {
@@ -28,7 +29,8 @@ class KoinFrameworkPluginFunctionalTest {
                 "System property 'frameworkVersion' must be set"
             }
 
-            File(projectDir, "settings.gradle.kts").writeText(
+            File(projectDir, "settings.gradle.kts")
+                .writeText(
                 """
                 pluginManagement {
                     repositories {
@@ -42,7 +44,8 @@ class KoinFrameworkPluginFunctionalTest {
                 """.trimIndent()
             )
 
-            File(projectDir, "gradle.properties").writeText(
+            File(projectDir, "gradle.properties")
+                .writeText(
                 """
                 version=1.0.0-consumer
                 org.gradle.jvmargs=-Xmx768m -XX:MaxMetaspaceSize=256m -XX:+UseSerialGC
@@ -53,7 +56,8 @@ class KoinFrameworkPluginFunctionalTest {
             // so both plugins share the same plugins classloader; TestKit's withPluginClasspath()
             // isolates koin-compiler-gradle-plugin's kotlin-gradle-plugin-api in a separate
             // classloader and prevents KotlinCompilerPluginSupportPlugin discovery.
-            File(projectDir, "build.gradle.kts").writeText(
+            File(projectDir, "build.gradle.kts")
+                .writeText(
                 """
                 plugins {
                     kotlin("jvm") version "$kotlinVersion"
@@ -76,8 +80,10 @@ class KoinFrameworkPluginFunctionalTest {
                 """.trimIndent()
             )
 
-            val mainSourceDir = File(projectDir, "src/main/kotlin/example").apply { mkdirs() }
-            File(mainSourceDir, "App.kt").writeText(
+            val mainSourceDir = File(projectDir, "src/main/kotlin/example")
+                .apply { mkdirs() }
+            File(mainSourceDir, "App.kt")
+                .writeText(
                 """
                 package example
 
@@ -105,8 +111,10 @@ class KoinFrameworkPluginFunctionalTest {
                 """.trimIndent()
             )
 
-            val testSourceDir = File(projectDir, "src/test/kotlin/example").apply { mkdirs() }
-            File(testSourceDir, "KoinPluginIntegrationTest.kt").writeText(
+            val testSourceDir = File(projectDir, "src/test/kotlin/example")
+                .apply { mkdirs() }
+            File(testSourceDir, "KoinPluginIntegrationTest.kt")
+                .writeText(
                 """
                 package example
 

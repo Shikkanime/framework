@@ -118,7 +118,7 @@ class PageTest {
             val page = Page(data = listOf(1, 2), page = 2, size = 2, totalElements = 7)
 
             // When
-            val mapped = page.map { it.toString() }
+            val mapped = page.map(Int::toString)
 
             // Then
             assertEquals(listOf("1", "2"), mapped.data)

@@ -21,23 +21,65 @@ data class ResponseEntity<T>(
      * Factory methods for common HTTP response statuses.
      */
     companion object {
-        /** Creates an HTTP 200 response containing [body]. */
-        fun <T> ok(body: T) = ResponseEntity(body, HttpStatusCode.OK)
+        /**
+         * Creates an HTTP 200 response containing [body].
+         *
+         * @param body response payload.
+         * @return HTTP 200 [ResponseEntity].
+         * @see [ResponseEntity]
+         */
+        fun <T> ok(body: T): ResponseEntity<T> =
+            ResponseEntity(body, HttpStatusCode.OK)
 
-        /** Creates an HTTP 201 response containing [body]. */
-        fun <T> created(body: T) = ResponseEntity(body, HttpStatusCode.Created)
+        /**
+         * Creates an HTTP 201 response containing [body].
+         *
+         * @param body response payload.
+         * @return HTTP 201 [ResponseEntity].
+         * @see [ResponseEntity]
+         */
+        fun <T> created(body: T): ResponseEntity<T> =
+            ResponseEntity(body, HttpStatusCode.Created)
 
-        /** Creates an HTTP 400 response containing [body]. */
-        fun <T> badRequest(body: T) = ResponseEntity(body, HttpStatusCode.BadRequest)
+        /**
+         * Creates an HTTP 400 response containing [body].
+         *
+         * @param body response payload.
+         * @return HTTP 400 [ResponseEntity].
+         * @see [ResponseEntity]
+         */
+        fun <T> badRequest(body: T): ResponseEntity<T> =
+            ResponseEntity(body, HttpStatusCode.BadRequest)
 
-        /** Creates an HTTP 404 response containing [body]. */
-        fun <T> notFound(body: T) = ResponseEntity(body, HttpStatusCode.NotFound)
+        /**
+         * Creates an HTTP 404 response containing [body].
+         *
+         * @param body response payload.
+         * @return HTTP 404 [ResponseEntity].
+         * @see [ResponseEntity]
+         */
+        fun <T> notFound(body: T): ResponseEntity<T> =
+            ResponseEntity(body, HttpStatusCode.NotFound)
 
-        /** Creates an HTTP 409 response containing [body]. */
-        fun <T> conflict(body: T) = ResponseEntity(body, HttpStatusCode.Conflict)
+        /**
+         * Creates an HTTP 409 response containing [body].
+         *
+         * @param body response payload.
+         * @return HTTP 409 [ResponseEntity].
+         * @see [ResponseEntity]
+         */
+        fun <T> conflict(body: T): ResponseEntity<T> =
+            ResponseEntity(body, HttpStatusCode.Conflict)
 
-        /** Creates an HTTP 500 response containing [body]. */
-        fun <T> internalServerError(body: T) = ResponseEntity(body, HttpStatusCode.InternalServerError)
+        /**
+         * Creates an HTTP 500 response containing [body].
+         *
+         * @param body response payload.
+         * @return HTTP 500 [ResponseEntity].
+         * @see [ResponseEntity]
+         */
+        fun <T> internalServerError(body: T): ResponseEntity<T> =
+            ResponseEntity(body, HttpStatusCode.InternalServerError)
 
         /**
          * Creates an HTTP 200 response carrying raw [payload] bytes.

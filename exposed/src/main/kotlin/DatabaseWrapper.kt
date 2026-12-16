@@ -31,7 +31,8 @@ class DatabaseWrapper(
     private val isReadOnly: Boolean = false,
     private val transactionIsolation: String = "TRANSACTION_SERIALIZABLE"
 ) {
-    private val hikariConfig = HikariConfig().apply {
+    private val hikariConfig = HikariConfig()
+        .apply {
         this.jdbcUrl = this@DatabaseWrapper.jdbcUrl
         this.driverClassName = this@DatabaseWrapper.driverClassName
         this.maximumPoolSize = this@DatabaseWrapper.maximumPoolSize
@@ -50,11 +51,11 @@ class DatabaseWrapper(
      * @param block operation to execute with the current [JdbcTransaction] as receiver.
      * @return the value returned by [block].
      * @throws Exception when [block] fails; the original exception is propagated after rollback.
+     * @see [DatabaseWrapper]
      */
     internal fun <T> inTransaction(block: JdbcTransaction.() -> T): T {
-        if (threadLocal.get() != null) {
+        if (threadLocal.get() != null)
             return block(threadLocal.get()!!)
-        }
 
         return transaction {
             threadLocal.set(this)
@@ -76,28 +77,34 @@ class DatabaseWrapper(
      *
      * @param tables tables managed by [initializeSchema] and [dropSchema].
      * @return `true` when the collection of registered tables changed.
+     * @see [initializeSchema]
      */
-    fun addTables(vararg tables: Table) =
+    fun addTables(vararg tables: Table): Boolean =
         this.tables.addAll(tables)
 
     /**
      * Creates the HikariCP data source and registers it as an Exposed database.
      *
      * @return the connected Exposed [Database].
+     * @see [DatabaseWrapper]
      */
     fun connect(): Database =
-        Database.connect(datasource = HikariDataSource(hikariConfig)).also { database ->
-            synchronized(wrappersByDatabase) {
-                wrappersByDatabase[database] = this
+        Database.connect(datasource = HikariDataSource(hikariConfig))
+            .also { database ->
+                synchronized(wrappersByDatabase) {
+                    wrappersByDatabase[database] = this
+                }
             }
-        }
 
     /**
      * Creates all registered Exposed tables that do not already exist.
      *
      * The schema operation is protected by Exposed's database lock.
+     *
+     * @return [Unit].
+     * @see [dropSchema]
      */
-    fun initializeSchema() =
+    fun initializeSchema(): Unit =
         inTransaction { withDataBaseLock { SchemaUtils.create(*tables.toTypedArray()) } }
 
     /**
@@ -107,9 +114,11 @@ class DatabaseWrapper(
      * repeated calls idempotent.
      *
      * @param changelogFile changelog location understood by Liquibase, such as a classpath XML file.
+     * @return [Unit].
      * @throws Exception when Liquibase cannot load or apply the changelog.
+     * @see [initializeSchema]
      */
-    fun migrateSchema(changelogFile: String) =
+    fun migrateSchema(changelogFile: String): Unit =
         inTransaction {
             withDataBaseLock {
                 CommandScope("update")
@@ -125,8 +134,11 @@ class DatabaseWrapper(
      * Drops all registered Exposed tables.
      *
      * The schema operation is protected by Exposed's database lock.
+     *
+     * @return [Unit].
+     * @see [initializeSchema]
      */
-    fun dropSchema() =
+    fun dropSchema(): Unit =
         inTransaction { withDataBaseLock { SchemaUtils.drop(*tables.toTypedArray()) } }
 
     companion object {
@@ -135,8 +147,10 @@ class DatabaseWrapper(
         /**
          * Returns the wrapper associated with the current Exposed database.
          *
+         * @return [DatabaseWrapper] bound to the active Exposed database.
          * @throws IllegalStateException when no database is connected or when the current database
          * was not connected through [DatabaseWrapper].
+         * @see [DatabaseWrapper]
          */
         internal fun current(): DatabaseWrapper {
             val database = TransactionManager.currentOrNull()?.db
@@ -144,7 +158,10 @@ class DatabaseWrapper(
                 ?: throw IllegalStateException("No current database found. Call DatabaseWrapper.connect() first.")
 
             return synchronized(wrappersByDatabase) { wrappersByDatabase[database] }
-                ?: throw IllegalStateException("The current database is not managed by DatabaseWrapper. Connect it through DatabaseWrapper.connect() or provide a wrapper explicitly.")
+                ?: throw IllegalStateException(
+                    "The current database is not managed by DatabaseWrapper. " +
+                        "Connect it through DatabaseWrapper.connect() or provide a wrapper explicitly."
+                )
         }
     }
 }

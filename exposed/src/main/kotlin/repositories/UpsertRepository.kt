@@ -24,6 +24,7 @@ abstract class UpsertRepository<T : Any, ENTITY : Entity<T>>(
      *
      * @param id identifier of the referenced entity.
      * @return the typed entity reference of [id].
+     * @see [EntityID]
      */
     fun getReference(id: T): EntityID<T> =
         EntityID(id, entityClass.table)
@@ -33,6 +34,7 @@ abstract class UpsertRepository<T : Any, ENTITY : Entity<T>>(
      *
      * @param block operation applied to the existing entity.
      * @return the updated entity, or `null` when the receiver is `null`.
+     * @see [newIfNotExists]
      */
     protected inline fun ENTITY?.ifExists(block: ENTITY.() -> Unit): ENTITY? =
         this?.apply(block)
@@ -45,6 +47,7 @@ abstract class UpsertRepository<T : Any, ENTITY : Entity<T>>(
      * @param id optional identifier assigned to the newly created entity.
      * @param block initialization applied when a new entity is created.
      * @return the existing entity or the newly created entity.
+     * @see [ifExists]
      */
     protected fun ENTITY?.newIfNotExists(id: T? = null, block: ENTITY.() -> Unit): ENTITY =
         this ?: entityClass.new(id, block)
@@ -53,6 +56,7 @@ abstract class UpsertRepository<T : Any, ENTITY : Entity<T>>(
      * Flushes pending entity changes to the database and returns the same entity.
      *
      * @return this entity after it has been flushed.
+     * @see [newIfNotExists]
      */
     protected fun ENTITY.applyFlush(): ENTITY =
         this.apply { flush() }

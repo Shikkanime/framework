@@ -1,6 +1,7 @@
 package fr.shikkanime.core
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
 class TestBuilderTest {
@@ -14,6 +15,7 @@ class TestBuilderTest {
     }
 
     @Test
+    @DisplayName("should produce the instance configured on the builder")
     fun `should produce the instance configured on the builder`() {
         // Given
         val expected = SampleImpl()

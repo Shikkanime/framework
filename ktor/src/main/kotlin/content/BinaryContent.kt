@@ -31,5 +31,6 @@ class BinaryContent(
         cacheControl?.let { append(HttpHeaders.CacheControl, it) }
     }
 
-    override fun bytes(): ByteArray = bytes
+    override fun bytes(): ByteArray =
+        bytes
 }

@@ -51,7 +51,8 @@ class OpenApiTest {
     inner class SwaggerRouteTests {
 
         @Test
-        fun `should register swagger endpoint and return HTTP 200`() =
+        @DisplayName("should register swagger endpoint and return HTTP 200")
+        fun `should register swagger endpoint and return HTTP 200`() {
             testApplication {
                 // Given
                 application {
@@ -70,5 +71,6 @@ class OpenApiTest {
                 val text = response.bodyAsText()
                 assertTrue(text.isNotEmpty())
             }
+        }
     }
 }

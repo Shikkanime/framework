@@ -32,6 +32,7 @@ class L1Cache(private val maxSize: Int = 10_000, private val defaultTtl: Duratio
      *
      * @param key Unique entry identifier.
      * @return The cached value, or `null` if absent or expired.
+     * @see [put]
      */
     @Synchronized
     fun get(key: String): Any? {
@@ -50,6 +51,7 @@ class L1Cache(private val maxSize: Int = 10_000, private val defaultTtl: Duratio
      * @param key Unique entry identifier.
      * @param value Object instance to cache.
      * @param ttl Custom time-to-live duration.
+     * @see [get]
      */
     @Synchronized
     fun put(key: String, value: Any?, ttl: Duration) {
@@ -61,15 +63,17 @@ class L1Cache(private val maxSize: Int = 10_000, private val defaultTtl: Duratio
      *
      * @param key Unique entry identifier.
      * @param value Object instance to cache.
+     * @see [get]
      */
     @Synchronized
-    fun put(key: String, value: Any?) =
+    fun put(key: String, value: Any?): Unit =
         put(key, value, defaultTtl)
 
     /**
      * Evicts a single entry from L1 memory by its [key].
      *
      * @param key Unique entry identifier.
+     * @see [clear]
      */
     @Synchronized
     fun remove(key: String) {
@@ -78,6 +82,8 @@ class L1Cache(private val maxSize: Int = 10_000, private val defaultTtl: Duratio
 
     /**
      * Evicts all entries from L1 memory.
+     *
+     * @see [remove]
      */
     @Synchronized
     fun clear() {

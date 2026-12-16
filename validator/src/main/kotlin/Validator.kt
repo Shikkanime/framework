@@ -21,6 +21,7 @@ object Validator {
      * @param kProperty property whose annotations are inspected.
      * @param value current property value.
      * @return the annotation message when [value] is `null`, otherwise `null`.
+     * @see [NotNull]
      */
     private fun notNullValidator(kProperty: KProperty<*>, value: Any?): String? {
         if (!kProperty.hasAnnotation<NotNull>())
@@ -38,6 +39,7 @@ object Validator {
      * @param kProperty property whose annotations are inspected.
      * @param value current property value.
      * @return the annotation message when [value] is blank, otherwise `null`.
+     * @see [NotBlank]
      */
     private fun notBlankValidator(kProperty: KProperty<*>, value: Any?): String? {
         if (value !is CharSequence)
@@ -55,6 +57,7 @@ object Validator {
      * @param kClass class whose annotations are inspected.
      * @param validPropertiesCount number of non-null properties without validation errors.
      * @return the annotation message when no property is valid, otherwise `null`.
+     * @see [RequireAtLeastOneValid]
      */
     private fun requireAtLeastOneValid(kClass: KClass<*>, validPropertiesCount: Int): String? {
         if (!kClass.hasAnnotation<RequireAtLeastOneValid>())
@@ -72,6 +75,7 @@ object Validator {
      * @param kProperty property whose annotations are inspected.
      * @param value current property value.
      * @return the annotation message when [value] is an empty collection, otherwise `null`.
+     * @see [NotEmpty]
      */
     private fun notEmptyValidator(kProperty: KProperty<*>, value: Any?): String? {
         if (value !is Collection<*>)
@@ -91,6 +95,7 @@ object Validator {
      *
      * @param value runtime value of the validated property.
      * @return the value as a long, or `null` when it is not an integral number.
+     * @see [minValidator]
      */
     private fun integralValue(value: Any?): Long? =
         when (value) {
@@ -107,6 +112,7 @@ object Validator {
      * @param kProperty property whose annotations are inspected.
      * @param value current property value.
      * @return the annotation message when the value is below the bound, otherwise `null`.
+     * @see [Min]
      */
     private fun minValidator(kProperty: KProperty<*>, value: Any?): String? {
         val min = kProperty.findAnnotation<Min>() ?: return null
@@ -121,6 +127,7 @@ object Validator {
      * @param kProperty property whose annotations are inspected.
      * @param value current property value.
      * @return the annotation message when the value is above the bound, otherwise `null`.
+     * @see [Max]
      */
     private fun maxValidator(kProperty: KProperty<*>, value: Any?): String? {
         val max = kProperty.findAnnotation<Max>() ?: return null
@@ -137,6 +144,7 @@ object Validator {
      *
      * @param obj object to validate through Kotlin reflection.
      * @throws ObjectNotValidException when one or more constraints are violated.
+     * @see [ObjectNotValidException]
      */
     fun validate(obj: Any) {
         val errors = mutableListOf<String>()
@@ -146,11 +154,16 @@ object Validator {
         for (property in kClass.memberProperties) {
             val value = property.call(obj)
             val propertyErrors = mutableListOf<String>()
-            notNullValidator(property, value)?.let(propertyErrors::add)
-            notBlankValidator(property, value)?.let(propertyErrors::add)
-            notEmptyValidator(property, value)?.let(propertyErrors::add)
-            minValidator(property, value)?.let(propertyErrors::add)
-            maxValidator(property, value)?.let(propertyErrors::add)
+            notNullValidator(property, value)
+                ?.let(propertyErrors::add)
+            notBlankValidator(property, value)
+                ?.let(propertyErrors::add)
+            notEmptyValidator(property, value)
+                ?.let(propertyErrors::add)
+            minValidator(property, value)
+                ?.let(propertyErrors::add)
+            maxValidator(property, value)
+                ?.let(propertyErrors::add)
 
             if (value != null && propertyErrors.isEmpty())
                 validPropertiesCount++
@@ -158,7 +171,8 @@ object Validator {
             errors.addAll(propertyErrors)
         }
 
-        requireAtLeastOneValid(kClass, validPropertiesCount)?.let(errors::add)
+        requireAtLeastOneValid(kClass, validPropertiesCount)
+            ?.let(errors::add)
 
         if (errors.isNotEmpty())
             throw ObjectNotValidException(errors.joinToString("; "))

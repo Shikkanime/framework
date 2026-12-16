@@ -24,6 +24,7 @@ object ControllerBinder {
      *
      * @param routing Ktor routing tree receiving the generated routes.
      * @param instances initialized controller instances whose methods should be bound.
+     * @see [ControllerRequestHandler]
      */
     fun register(routing: Routing, instances: List<Any>) {
         instances.forEach { instance ->

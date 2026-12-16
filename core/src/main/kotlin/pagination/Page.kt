@@ -18,23 +18,30 @@ data class Page<T>(
     val size: Int,
     val totalElements: Long
 ) {
-    /** Number of pages the matching elements span; zero when the query matches nothing. */
+    // Number of pages the matching elements span; zero when the query matches nothing.
     val totalPages: Int
-        get() = if (totalElements == 0L) 0 else ((totalElements + size - 1) / size).toInt()
+        get() =
+            if (totalElements == 0L)
+                0
+            else
+                ((totalElements + size - 1) / size).toInt()
 
-    /** Whether a page follows this one. */
+    // Whether a page follows this one.
     val hasNext: Boolean
-        get() = page < totalPages
+        get() =
+            page < totalPages
 
-    /** Whether a page precedes this one. */
+    // Whether a page precedes this one.
     val hasPrevious: Boolean
-        get() = page > 1
+        get() =
+            page > 1
 
     /**
      * Maps every element while keeping the bounds of this page.
      *
      * @param transform conversion applied to each element.
      * @return the same page holding the converted elements.
+     * @see [PageRequest]
      */
     fun <R> map(transform: (T) -> R): Page<R> =
         Page(

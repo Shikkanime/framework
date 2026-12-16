@@ -24,6 +24,9 @@ import kotlinx.serialization.modules.SerializersModule
  * configurations; responses above 256 bytes are gzip-compressed when the client accepts it. CORS
  * accepts requests from any host using Ktor's default HTTP methods. A `GET /health` route returning
  * `OK` is bound automatically so every consumer exposes the same UP endpoint.
+ *
+ * @param extraModules additional kotlinx serialization modules merged into JSON negotiation.
+ * @see [configureContentNegotiation]
  */
 fun Application.configureDefaultModules(vararg extraModules: SerializersModule = emptyArray()) {
     install(ResponseSizeRecorder)
@@ -41,6 +44,8 @@ fun Application.configureDefaultModules(vararg extraModules: SerializersModule =
  * The browser negotiates the encoding with `Accept-Encoding` and decompresses transparently, so a
  * JSON, Protobuf or CBOR payload costs less on the wire without changing a DTO. Binary payloads
  * (images, archives) are left untouched by Ktor's content type conditions.
+ *
+ * @see [configureDefaultModules]
  */
 private fun Application.configureCompression() {
     install(Compression) {
@@ -57,6 +62,7 @@ private fun Application.configureCompression() {
  * @param extraModules kotlinx serialization modules, one per wire type the framework cannot
  * annotate itself (the GraphQL request types, for example).
  * @return the JSON format every JSON route serializes with.
+ * @see [configureContentNegotiation]
  */
 private fun buildJsonConverter(extraModules: Array<out SerializersModule>): Json =
     if (extraModules.isEmpty())
@@ -76,6 +82,7 @@ private fun buildJsonConverter(extraModules: Array<out SerializersModule>): Json
  *
  * @param extraModules kotlinx serialization modules merged into the JSON converter, one per wire
  * type the framework cannot annotate itself (the GraphQL request types, for example).
+ * @see [configureDefaultModules]
  */
 @OptIn(ExperimentalSerializationApi::class)
 internal fun Application.configureContentNegotiation(vararg extraModules: SerializersModule = emptyArray()) {
@@ -94,6 +101,8 @@ internal fun Application.configureContentNegotiation(vararg extraModules: Serial
 
 /**
  * Configures CORS on the server to accept requests from any host using default HTTP methods.
+ *
+ * @see [configureDefaultModules]
  */
 internal fun Application.configureCORS() {
     install(CORS) {
@@ -107,6 +116,7 @@ internal fun Application.configureCORS() {
  *
  * @param title title displayed in the generated OpenAPI documentation.
  * @param version API version displayed in the generated OpenAPI documentation.
+ * @see [OpenApiInfo]
  */
 fun Route.configureSwaggerRoute(title: String, version: String) {
     swaggerUI("/swagger") {

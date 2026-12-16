@@ -25,6 +25,7 @@ class BinaryCodec(
      * @param value The instance to serialize.
      * @param serializer The Kotlinx serialization strategy.
      * @return The serialized byte array representation.
+     * @see [BinaryFormat.encodeToByteArray]
      */
     fun <T> encode(value: T, serializer: KSerializer<T>): ByteArray =
         format.encodeToByteArray(serializer, value)
@@ -36,6 +37,7 @@ class BinaryCodec(
      * @param bytes The raw byte array payload.
      * @param serializer The Kotlinx deserialization strategy.
      * @return The deserialized instance of [T].
+     * @see [BinaryFormat.decodeFromByteArray]
      */
     fun <T> decode(bytes: ByteArray, serializer: KSerializer<T>): T =
         format.decodeFromByteArray(serializer, bytes)
@@ -45,6 +47,7 @@ class BinaryCodec(
      *
      * @param value The numeric version value to encode.
      * @return An 8-byte array representing the version.
+     * @see [decodeVersion]
      */
     fun encodeVersion(value: Long): ByteArray =
         ByteBuffer.allocate(Long.SIZE_BYTES)
@@ -56,6 +59,7 @@ class BinaryCodec(
      *
      * @param bytes The 8-byte array containing the encoded version.
      * @return The decoded version number as a [Long].
+     * @see [encodeVersion]
      */
     fun decodeVersion(bytes: ByteArray): Long =
         ByteBuffer.wrap(bytes).long

@@ -21,12 +21,14 @@ class SingleFlight {
      * @param key Unique key identifying the operation to deduplicate.
      * @param block The asynchronous loader computation.
      * @return The result of the computation.
+     * @see [Cache]
      */
     suspend fun <T> doOnce(key: String, block: suspend () -> T): T {
         inFlight[key]?.let { return it.await() as T }
         val deferred = CompletableDeferred<Any?>()
         val winner = inFlight.putIfAbsent(key, deferred)
-        if (winner != null) return winner.await() as T
+        if (winner != null)
+            return winner.await() as T
 
         return try {
             val result = block()

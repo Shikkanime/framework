@@ -78,6 +78,7 @@ class TransactionalProxy<T : Any> private constructor(
      * @param method interface method being invoked.
      * @param args invocation arguments, or `null` for a method without arguments.
      * @return the value returned by the target method.
+     * @see [invoke]
      */
     override fun invoke(proxy: Any, method: Method, args: Array<out Any?>?): Any? {
         val targetMethod = target.javaClass.getMethod(method.name, *method.parameterTypes)
@@ -102,6 +103,7 @@ class TransactionalProxy<T : Any> private constructor(
      * @param method interface method being invoked.
      * @param args invocation arguments, or `null` for a method without arguments.
      * @return the value returned by the target method.
+     * @see [invoke]
      */
     private fun invokeTarget(method: Method, args: Array<out Any?>?): Any? =
         try {

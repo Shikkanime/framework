@@ -31,6 +31,7 @@ data class PageDto<T>(
  *
  * @param transform conversion applied to each element.
  * @return the JSON view of this page.
+ * @see [PageDto]
  */
 fun <T, R> Page<T>.toDto(transform: (T) -> R): PageDto<R> =
     PageDto(

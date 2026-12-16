@@ -1,5 +1,3 @@
-@file:OptIn(KoinInternalApi::class)
-
 package fr.shikkanime.framework.koin
 
 import fr.shikkanime.exposed.Transactional
@@ -31,7 +29,9 @@ import kotlin.reflect.KClass
  *
  * @param koin started Koin instance to post-process.
  * @return number of definitions wrapped by a transactional proxy.
+ * @see [TransactionalProxy]
  */
+@OptIn(KoinInternalApi::class)
 fun applyTransactionalProxies(koin: Koin): Int {
     val registry = koin.instanceRegistry
 
@@ -67,16 +67,21 @@ fun applyTransactionalProxies(koin: Koin): Int {
  * Replaces eligible single definitions on the global Koin instance.
  *
  * @return number of definitions wrapped by a transactional proxy.
- * @see applyTransactionalProxies
+ * @see [applyTransactionalProxies]
  */
+@OptIn(KoinInternalApi::class)
 fun applyTransactionalProxies(): Int =
-    applyTransactionalProxies(KoinPlatformTools.defaultContext().get())
+    applyTransactionalProxies(
+        KoinPlatformTools.defaultContext()
+            .get()
+    )
 
 /**
  * Resolves the service interface a [TransactionalProxy] must expose for [definition].
  *
  * @param definition candidate bean definition.
  * @return the annotated interface, or null when the definition is not eligible.
+ * @see [applyTransactionalProxies]
  */
 private fun transactionalInterfaceOf(definition: BeanDefinition<*>): KClass<*>? {
     if (definition.kind != Kind.Singleton)
@@ -91,8 +96,12 @@ private fun transactionalInterfaceOf(definition: BeanDefinition<*>): KClass<*>? 
 
     // A single proxy exposes a single interface; several candidates would make the exposed
     // contract ambiguous, so fail loudly instead of picking one silently.
-    if (annotated.size > 1)
-        error("Class ${definition.primaryType.qualifiedName} implements several @Transactional interfaces: $annotated")
+    if (annotated.size > 1) {
+        error(
+            "Class ${definition.primaryType.qualifiedName} implements several @Transactional interfaces: " +
+                "$annotated"
+        )
+    }
 
     return annotated.firstOrNull()?.kotlin
 }
@@ -108,6 +117,7 @@ private fun transactionalInterfaceOf(definition: BeanDefinition<*>): KClass<*>? 
  * @param original definition of the replaced implementation.
  * @param proxyInterface interface exposed by the generated proxy.
  * @return the index key of the proxy definition.
+ * @see [applyTransactionalProxies]
  */
 private fun proxyIndexKey(original: BeanDefinition<*>, proxyInterface: KClass<*>): String {
     val qualifierValue = original.qualifier?.value ?: ""
@@ -130,6 +140,7 @@ private class ProxyFactory<T : Any>(
 ) {
     @Volatile private var cached: Any? = null
 
+    @OptIn(KoinInternalApi::class)
     @Suppress("UNCHECKED_CAST")
     override fun get(context: ResolutionContext): T {
         // Double-checked locking mirrors SingleInstanceFactory: Koin resolution is concurrent,
@@ -176,7 +187,9 @@ private class ProxyFactory<T : Any>(
  * @param original definition of the replaced implementation.
  * @param proxyInterface interface exposed by the generated proxy.
  * @return a singleton definition exposing [proxyInterface].
+ * @see [ProxyFactory]
  */
+@OptIn(KoinInternalApi::class)
 private fun proxyBeanDefinition(original: BeanDefinition<*>, proxyInterface: KClass<*>): BeanDefinition<Any> {
     val kind = Kind.Singleton
     val scopeQualifier = original.scopeQualifier

@@ -13,29 +13,20 @@ data class PageRequest(
     val page: Int = DEFAULT_PAGE,
     val size: Int = DEFAULT_SIZE
 ) {
-    init {
-        require(page >= MIN_PAGE) { "page must be at least $MIN_PAGE" }
-        require(size in MIN_SIZE..MAX_SIZE) { "size must be between $MIN_SIZE and $MAX_SIZE" }
-    }
-
-    /** Number of elements to skip before the requested page. */
-    val offset: Long
-        get() = (page - 1L) * size
-
     companion object {
-        /** First page a client may request. */
+        // First page a client may request.
         const val MIN_PAGE = 1
 
-        /** Page returned when the caller does not ask for one. */
+        // Page returned when the caller does not ask for one.
         const val DEFAULT_PAGE = MIN_PAGE
 
-        /** Smallest page a client may request. */
+        // Smallest page a client may request.
         const val MIN_SIZE = 1
 
-        /** Number of elements returned when the caller does not ask for a size. */
+        // Number of elements returned when the caller does not ask for a size.
         const val DEFAULT_SIZE = 20
 
-        /** Largest page a client may request. */
+        // Largest page a client may request.
         const val MAX_SIZE = 100
 
         /**
@@ -49,6 +40,7 @@ data class PageRequest(
          * @param size requested page size, or `null` when the client did not send one.
          * @param defaultSize page size used when [size] is `null`.
          * @return the validated page request.
+         * @see [Page]
          */
         fun of(page: Int?, size: Int?, defaultSize: Int = DEFAULT_SIZE): PageRequest =
             PageRequest(
@@ -56,4 +48,14 @@ data class PageRequest(
                 size = (size ?: defaultSize).coerceIn(MIN_SIZE, MAX_SIZE)
             )
     }
+
+    init {
+        require(page >= MIN_PAGE) { "page must be at least $MIN_PAGE" }
+        require(size in MIN_SIZE..MAX_SIZE) { "size must be between $MIN_SIZE and $MAX_SIZE" }
+    }
+
+    // Number of elements to skip before the requested page.
+    val offset: Long
+        get() =
+            (page - 1L) * size
 }

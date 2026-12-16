@@ -51,7 +51,9 @@ class LoggerFactory {
 
             // %d{YYYY-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n
             // Use this format for logback
-            return "${ZonedDateTime.now().format(dateTimeFormatter)} ${record?.level?.localizedName} ${record?.loggerName} - $message$throwable"
+            val timestamp = ZonedDateTime.now()
+                .format(dateTimeFormatter)
+            return "$timestamp ${record?.level?.localizedName} ${record?.loggerName} - $message$throwable"
         }
     }
 
@@ -74,6 +76,7 @@ class LoggerFactory {
          *
          * @param name The name of the logger to create.
          * @return The configured logger instance.
+         * @see [getLogger]
          */
         private fun buildLogger(name: String): Logger {
             val logger = Logger.getLogger(name)
@@ -113,6 +116,7 @@ class LoggerFactory {
          * [getLogger] with an explicit class parameter instead.
          *
          * @return The logger associated with the calling class.
+         * @see [buildLogger]
          */
         fun getLogger(): Logger =
             getLogger(callerClassWalker.getCallerClass())
@@ -123,9 +127,10 @@ class LoggerFactory {
          *
          * @param clazz The class for which the logger is to be retrieved or created.
          * @return The logger associated with the provided class.
+         * @see [buildLogger]
          */
         fun getLogger(clazz: Class<*>): Logger =
-            map.computeIfAbsent(clazz.name) { buildLogger(it) }
+            map.computeIfAbsent(clazz.name, ::buildLogger)
 
         /**
          * Retrieves a logger instance associated with the given name. If a logger is not already
@@ -133,8 +138,9 @@ class LoggerFactory {
          *
          * @param name The name of the logger to retrieve or create.
          * @return The logger instance associated with the provided name.
+         * @see [buildLogger]
          */
         fun getLogger(name: String): Logger =
-            map.computeIfAbsent(name) { buildLogger(it) }
+            map.computeIfAbsent(name, ::buildLogger)
     }
 }

@@ -17,7 +17,9 @@ class SingleFlightTest {
     inner class DeduplicationTests {
 
         @Test
-        suspend fun `should execute loader once and share result among concurrent callers`(): Unit = coroutineScope {
+        @DisplayName("should execute loader once and share result among concurrent callers")
+        suspend fun `should execute loader once and share result among concurrent callers`(): Unit =
+            coroutineScope {
             // Given
             val singleFlight = SingleFlight()
             val callCounter = AtomicInteger(0)
@@ -45,6 +47,7 @@ class SingleFlightTest {
         }
 
         @Test
+        @DisplayName("should execute loader again for subsequent sequential calls")
         suspend fun `should execute loader again for subsequent sequential calls`() {
             // Given
             val singleFlight = SingleFlight()
@@ -63,7 +66,9 @@ class SingleFlightTest {
         }
 
         @Test
-        suspend fun `should execute loaders independently for different keys`(): Unit = coroutineScope {
+        @DisplayName("should execute loaders independently for different keys")
+        suspend fun `should execute loaders independently for different keys`(): Unit =
+            coroutineScope {
             // Given
             val singleFlight = SingleFlight()
             val counterA = AtomicInteger(0)
@@ -89,7 +94,9 @@ class SingleFlightTest {
     inner class ExceptionHandlingTests {
 
         @Test
-        suspend fun `should propagate exception to all waiting callers when loader fails`(): Unit = coroutineScope {
+        @DisplayName("should propagate exception to all waiting callers when loader fails")
+        suspend fun `should propagate exception to all waiting callers when loader fails`(): Unit =
+            coroutineScope {
             // Given
             val singleFlight = SingleFlight()
             val callCounter = AtomicInteger(0)

@@ -16,6 +16,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
  * for JSON, Protobuf, and CBOR using [defaultJson], [defaultProtoBuf], and [defaultCbor].
  *
  * @return a new preconfigured [HttpClient] instance.
+ * @see [HttpClient]
  */
 @OptIn(ExperimentalSerializationApi::class)
 fun createHttpClient(): HttpClient =

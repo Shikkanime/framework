@@ -30,6 +30,7 @@ class Cache(
      *
      * @param bucket The bucket name.
      * @return The formatted version key string (e.g. `"ver:episodes"`).
+     * @see [fullKey]
      */
     private fun versionKey(bucket: String): String =
         "ver:$bucket"
@@ -41,6 +42,7 @@ class Cache(
      * @param version The active bucket version.
      * @param key The specific item key.
      * @return The formatted composite key string (e.g. `"episodes:0:123"`).
+     * @see [versionKey]
      */
     private fun fullKey(bucket: String, version: Long, key: String): String =
         "$bucket:$version:$key"
@@ -51,10 +53,12 @@ class Cache(
      *
      * @param bucket The bucket name.
      * @return The numeric version of the bucket (defaults to `0` if not set).
+     * @see [invalidate]
      */
     private suspend fun readVersion(bucket: String): Long {
         val cacheKey = versionKey(bucket)
-        l1.get(cacheKey)?.let { return it as Long }
+        l1.get(cacheKey)
+            ?.let { return it as Long }
         val version = valkeyWrapper.get(cacheKey)
             ?.let { codec.decodeVersion(it) }
             ?: 0
@@ -72,6 +76,7 @@ class Cache(
      * @param loader Fallback suspending supplier.
      * @param serializer Serialization strategy for [T].
      * @return The retrieved or freshly loaded item.
+     * @see [getInternal]
      */
     private suspend fun <T> loadAndStore(
         fullKey: String,
@@ -79,9 +84,11 @@ class Cache(
         loader: suspend () -> T,
         serializer: KSerializer<T>
     ): T {
-        l1.get(fullKey)?.let { return it as T }
+        l1.get(fullKey)
+            ?.let { return it as T }
 
-        valkeyWrapper.get(fullKey)?.let {
+        valkeyWrapper.get(fullKey)
+            ?.let {
             val value = codec.decode(it, serializer)
             l1.put(fullKey, value, ttl)
             return value
@@ -106,6 +113,7 @@ class Cache(
      * @param loader Fallback suspending supplier invoked when the item is absent from L1 and L2 cache.
      * @param serializer Kotlinx serializer for [T].
      * @return The cached or newly loaded item.
+     * @see [get]
      */
     suspend fun <T> getInternal(
         bucket: String,
@@ -129,6 +137,7 @@ class Cache(
      * @param ttl Expiration duration for the item in L1 and L2 cache.
      * @param loader Fallback suspending supplier invoked on cache miss.
      * @return The cached or newly loaded item.
+     * @see [getInternal]
      */
     suspend inline fun <reified T> get(
         bucket: String,
@@ -145,6 +154,7 @@ class Cache(
      * Subsequent read requests for keys in this bucket will construct new full keys based on the updated version.
      *
      * @param bucket The name of the bucket to invalidate.
+     * @see [readVersion]
      */
     suspend fun invalidate(bucket: String) {
         val versionKey = versionKey(bucket)

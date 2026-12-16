@@ -19,6 +19,7 @@ abstract class EntityRepository<T : Any, ENTITY : Entity<T>>(
      * Finds every entity of the table.
      *
      * @return a lazily evaluated Exposed entity sequence containing every entity.
+     * @see [findById]
      */
     fun findAll(): SizedIterable<ENTITY> =
         entityClass.all()
@@ -28,6 +29,7 @@ abstract class EntityRepository<T : Any, ENTITY : Entity<T>>(
      *
      * @param ids identifiers to search for.
      * @return a lazily evaluated Exposed entity sequence containing matching entities.
+     * @see [findAll]
      */
     fun findAllByIds(ids: List<T>): SizedIterable<ENTITY> =
         entityClass.find { entityClass.table.id inList ids }
@@ -37,6 +39,7 @@ abstract class EntityRepository<T : Any, ENTITY : Entity<T>>(
      *
      * @param id identifier to search for.
      * @return the matching entity, or `null` when it does not exist.
+     * @see [findAllByIds]
      */
     fun findById(id: T): ENTITY? =
         entityClass.findById(id)
