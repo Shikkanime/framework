@@ -1,5 +1,6 @@
 package fr.shikkanime.ktor
 
+import fr.shikkanime.ktor.tracing.TracingClient
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.pluginOrNull
@@ -27,6 +28,7 @@ class ClientTest {
     @Serializable
     data class TestData(val id: Int, val name: String, val active: Boolean = true)
 
+    @Suppress("unused")
     @RestController("/api/client-test")
     class ClientTestController : IController {
         @GetMapping
@@ -52,6 +54,7 @@ class ClientTest {
             assertNotNull(client)
             assertNotNull(client.pluginOrNull(HttpTimeout))
             assertNotNull(client.pluginOrNull(ContentNegotiation))
+            assertNotNull(client.pluginOrNull(TracingClient))
             client.close()
         }
     }

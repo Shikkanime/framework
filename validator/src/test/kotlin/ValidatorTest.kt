@@ -173,7 +173,7 @@ class ValidatorTest {
             val exception = assertThrows<ObjectNotValidException> { Validator.validate(dto) }
 
             // Then
-            assertTrue(exception.message!!.contains("Page starts at 1"))
+            assertTrue(exception.message.contains("Page starts at 1"))
         }
 
         @Test
@@ -186,7 +186,7 @@ class ValidatorTest {
             val exception = assertThrows<ObjectNotValidException> { Validator.validate(dto) }
 
             // Then
-            assertTrue(exception.message!!.contains("Size ends at 20"))
+            assertTrue(exception.message.contains("Size ends at 20"))
         }
 
         @Test

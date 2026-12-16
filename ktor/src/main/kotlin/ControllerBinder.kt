@@ -22,16 +22,16 @@ object ControllerBinder {
      * annotation. If a method has several mapping annotations, their precedence is GET, POST, then
      * PATCH.
      *
-     * @param routing Ktor routing tree receiving the generated routes.
+     * @param route Ktor route node receiving the generated routes.
      * @param instances initialized controller instances whose methods should be bound.
      */
-    fun register(routing: Routing, instances: List<Any>) {
+    fun register(route: Route, instances: List<Any>) {
         instances.forEach { instance ->
             val kClass = instance::class
             val restController = kClass.findAnnotation<RestController>() ?: return@forEach
 
             @OptIn(ExperimentalKtorApi::class)
-            routing.route(restController.path) {
+            route.route(restController.path) {
                 kClass.functions.forEach { kFunction ->
                     val requestHandler = ControllerRequestHandler.create(kClass, kFunction, instance)
 

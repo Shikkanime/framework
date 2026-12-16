@@ -2,6 +2,7 @@ package fr.shikkanime.ktor
 
 import fr.shikkanime.core.LoggerFactory
 import fr.shikkanime.ktor.dtos.MessageDto
+import fr.shikkanime.ktor.tracing.TraceErrorAttribute
 import fr.shikkanime.validator.Validator
 import fr.shikkanime.validator.exceptions.ObjectNotValidException
 import io.ktor.http.HttpStatusCode
@@ -125,6 +126,7 @@ internal object ControllerRequestHandler {
      */
     private suspend fun respondWithFailure(call: ApplicationCall, exception: Exception) {
         val cause = (exception as? InvocationTargetException)?.targetException ?: exception
+        call.attributes.put(TraceErrorAttribute, cause::class.simpleName ?: "Exception")
         cause.printStackTrace()
 
         when (cause) {
