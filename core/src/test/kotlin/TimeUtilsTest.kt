@@ -16,6 +16,7 @@ class TimeUtilsTest {
     inner class NowTests {
 
         @Test
+        @DisplayName("should return current UTC timestamp close to system clock")
         fun `should return current UTC timestamp close to system clock`() {
             // Given
             val before = Clock.System.now()

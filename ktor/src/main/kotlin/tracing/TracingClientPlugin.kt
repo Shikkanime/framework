@@ -1,5 +1,8 @@
 package fr.shikkanime.ktor.tracing
 
+import fr.shikkanime.ktor.tracing.impl.NoopSpanExporter
+import fr.shikkanime.ktor.tracing.models.SpanKind
+import fr.shikkanime.ktor.tracing.models.SpanRecord
 import io.ktor.client.plugins.api.ClientPlugin
 import io.ktor.client.plugins.api.Send
 import io.ktor.client.plugins.api.createClientPlugin
@@ -10,11 +13,6 @@ private const val DEFAULT_SLOW_THRESHOLD_MS = 1_000L
 
 /**
  * Configuration DSL for [TracingClient].
- *
- * @property service emitting service name recorded on outgoing client spans.
- * @property exporter non-blocking sink receiving completed client spans.
- * @property alwaysSampleErrors forces export when an outgoing call fails or returns HTTP 5xx.
- * @property slowThresholdMs forces export when an outgoing call exceeds this duration in ms.
  */
 class TracingClientConfig {
     var service: String = resolveDefaultService()
@@ -30,8 +28,10 @@ class TracingClientConfig {
  * Outgoing span names record only `<METHOD> <host>` so URL path parameters and query strings are
  * never stored.
  */
-val TracingClient: ClientPlugin<TracingClientConfig> =
-    createClientPlugin("ShikkanimeTracingClient", ::TracingClientConfig) {
+object TracingClient : ClientPlugin<TracingClientConfig> by createClientPlugin(
+    name = "ShikkanimeTracingClient",
+    createConfiguration = ::TracingClientConfig,
+    body = {
         val service = pluginConfig.service
         val exporter = pluginConfig.exporter
         val alwaysSampleErrors = pluginConfig.alwaysSampleErrors
@@ -53,7 +53,8 @@ val TracingClient: ClientPlugin<TracingClientConfig> =
             if (traceState != null && !request.headers.contains(TRACESTATE_HEADER))
                 request.headers.append(TRACESTATE_HEADER, traceState)
 
-            val startedAt = Instant.now().toString()
+            val startedAt = Instant.now()
+                .toString()
             val startNanos = System.nanoTime()
             var statusCode: Int? = null
             var errorType: String? = null
@@ -66,35 +67,34 @@ val TracingClient: ClientPlugin<TracingClientConfig> =
                 errorType = throwable::class.simpleName ?: "Throwable"
                 throw throwable
             } finally {
-                if (exporter !== NoopSpanExporter) {
-                    val durationMs = (System.nanoTime() - startNanos) / MILLIS_IN_NANOSECOND
-                    if (
-                        shouldExportSpan(
-                            sampled = spanContext.sampled,
-                            alwaysSampleErrors = alwaysSampleErrors,
-                            slowThresholdMs = slowThresholdMs,
+                val durationMs = (System.nanoTime() - startNanos) / MILLIS_IN_NANOSECOND
+                val shouldExport = exporter !== NoopSpanExporter && shouldExportSpan(
+                    sampled = spanContext.sampled,
+                    alwaysSampleErrors = alwaysSampleErrors,
+                    slowThresholdMs = slowThresholdMs,
+                    durationMs = durationMs,
+                    statusCode = statusCode,
+                    errorType = errorType
+                )
+                if (shouldExport) {
+                    // Export the outgoing CLIENT span using host-only target naming
+                    exporter.export(
+                        SpanRecord(
+                            traceId = spanContext.traceId,
+                            spanId = spanContext.spanId,
+                            parentSpanId = spanContext.parentSpanId,
+                            service = service,
+                            kind = SpanKind.CLIENT,
+                            name = "${request.method.value} ${request.url.host}",
+                            startedAt = startedAt,
                             durationMs = durationMs,
                             statusCode = statusCode,
-                            errorType = errorType
+                            errorType = errorType,
+                            correlationId = spanContext.correlationId
                         )
-                    ) {
-                        exporter.export(
-                            SpanRecord(
-                                traceId = spanContext.traceId,
-                                spanId = spanContext.spanId,
-                                parentSpanId = spanContext.parentSpanId,
-                                service = service,
-                                kind = SpanKind.CLIENT,
-                                name = "${request.method.value} ${request.url.host}",
-                                startedAt = startedAt,
-                                durationMs = durationMs,
-                                statusCode = statusCode,
-                                errorType = errorType,
-                                correlationId = spanContext.correlationId
-                            )
-                        )
-                    }
+                    )
                 }
             }
         }
     }
+)

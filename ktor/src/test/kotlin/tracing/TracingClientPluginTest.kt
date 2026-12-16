@@ -1,5 +1,7 @@
 package fr.shikkanime.ktor.tracing
 
+import fr.shikkanime.ktor.tracing.impl.InMemorySpanStore
+import fr.shikkanime.ktor.tracing.models.SpanKind
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -24,6 +26,7 @@ class TracingClientPluginTest {
     inner class ClientPropagationTests {
 
         @Test
+        @DisplayName("should propagate traceparent and tracestate from active TraceContext")
         suspend fun `should propagate traceparent and tracestate from active TraceContext`() {
             // Given
             val store = InMemorySpanStore()
@@ -59,7 +62,8 @@ class TracingClientPluginTest {
             assertNotEquals(parent.spanId, parts[2])
             assertEquals("shikkanime=1", capturedTraceState)
 
-            val span = store.snapshot().single()
+            val span = store.snapshot()
+                .single()
             assertEquals(SpanKind.CLIENT, span.kind)
             assertEquals("site", span.service)
             assertEquals("GET api.shikkanime.fr", span.name)
@@ -73,7 +77,8 @@ class TracingClientPluginTest {
         }
 
         @Test
-        suspend fun `should generate root traceparent when no active context exists and keep explicit header`() {
+        @DisplayName("should generate root traceparent when absent and keep explicit header")
+        suspend fun `should generate root traceparent when absent and keep explicit header`() {
             // Given
             val explicitHeader = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
             val captured = mutableListOf<String?>()
@@ -103,6 +108,7 @@ class TracingClientPluginTest {
         }
 
         @Test
+        @DisplayName("should record sanitized errorType when outgoing client call throws")
         suspend fun `should record sanitized errorType when outgoing client call throws`() {
             // Given
             val store = InMemorySpanStore()
@@ -126,10 +132,12 @@ class TracingClientPluginTest {
 
             // Then
             assertTrue(thrown.message!!.contains("Sensitive"))
-            val span = store.snapshot().single()
+            val span = store.snapshot()
+                .single()
             assertEquals("IllegalStateException", span.errorType)
             assertNull(span.statusCode)
-            assertFalse(span.toString().contains("token=xyz"))
+            assertFalse(span.toString()
+                .contains("token=xyz"))
         }
     }
 }

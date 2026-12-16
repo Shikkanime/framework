@@ -1,8 +1,9 @@
 package fr.shikkanime.ktor
 
-import fr.shikkanime.ktor.tracing.NoopSpanExporter
 import fr.shikkanime.ktor.tracing.SpanExporter
 import fr.shikkanime.ktor.tracing.TracingClient
+import fr.shikkanime.ktor.tracing.impl.NoopSpanExporter
+import fr.shikkanime.ktor.tracing.models.SpanKind
 import fr.shikkanime.ktor.tracing.resolveDefaultService
 import io.ktor.client.*
 import io.ktor.client.engine.okhttp.*
@@ -22,7 +23,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
  * the active coroutine context.
  *
  * @param service logical service name recorded when [exporter] captures outgoing client spans.
- * @param exporter optional [SpanExporter] recording outgoing [fr.shikkanime.ktor.tracing.SpanKind.CLIENT] spans.
+ * @param exporter optional [SpanExporter] recording outgoing [SpanKind.CLIENT] spans.
  * @return a new preconfigured [HttpClient] instance.
  */
 @OptIn(ExperimentalSerializationApi::class)

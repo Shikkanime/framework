@@ -1,14 +1,14 @@
 package fr.shikkanime.ktor
 
-import fr.shikkanime.ktor.tracing.NoopSpanExporter
 import fr.shikkanime.ktor.tracing.SkipTracingPlugin
 import fr.shikkanime.ktor.tracing.SpanExporter
 import fr.shikkanime.ktor.tracing.SpanReader
 import fr.shikkanime.ktor.tracing.TRACEPARENT_HEADER
 import fr.shikkanime.ktor.tracing.TRACESTATE_HEADER
 import fr.shikkanime.ktor.tracing.TracingConfig
-import fr.shikkanime.ktor.tracing.TracingController
 import fr.shikkanime.ktor.tracing.configureTracing
+import fr.shikkanime.ktor.tracing.controllers.TracingController
+import fr.shikkanime.ktor.tracing.impl.NoopSpanExporter
 import io.ktor.http.*
 import io.ktor.openapi.*
 import io.ktor.serialization.kotlinx.cbor.*

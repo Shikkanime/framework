@@ -9,6 +9,8 @@ import fr.shikkanime.ktor.QueryParam
 import fr.shikkanime.ktor.ResponseEntity
 import fr.shikkanime.ktor.RestController
 import fr.shikkanime.ktor.configureDefaultModules
+import fr.shikkanime.ktor.tracing.impl.InMemorySpanStore
+import fr.shikkanime.ktor.tracing.models.SpanKind
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.options
@@ -35,6 +37,7 @@ class TracingPluginTest {
     @Serializable
     data class ItemDto(val id: Int, val label: String)
 
+    @Suppress("unused")
     @RestController("/api/items")
     class ItemController(
         private val store: InMemorySpanStore
@@ -75,6 +78,7 @@ class TracingPluginTest {
     inner class PropagationTests {
 
         @Test
+        @DisplayName("should propagate incoming traceparent and expose W3C headers on CORS")
         fun `should propagate incoming traceparent and expose W3C headers on CORS`() =
             testApplication {
                 // Given
@@ -125,6 +129,7 @@ class TracingPluginTest {
             }
 
         @Test
+        @DisplayName("should not add traceparent when tracing is disabled")
         fun `should not add traceparent when tracing is disabled`() =
             testApplication {
                 // Given
@@ -144,7 +149,8 @@ class TracingPluginTest {
                 // Then
                 assertEquals(HttpStatusCode.OK, response.status)
                 assertNull(response.headers[TRACEPARENT_HEADER])
-                assertTrue(store.snapshot().isEmpty())
+                assertTrue(store.snapshot()
+                    .isEmpty())
             }
     }
 
@@ -153,7 +159,8 @@ class TracingPluginTest {
     inner class MinimizationAndSpanExportTests {
 
         @Test
-        fun `should record matched route template without query strings and link child internal span`() =
+        @DisplayName("should record matched route template without query strings and link child span")
+        fun `should record matched route template without query strings and link child span`() =
             testApplication {
                 // Given
                 val store = InMemorySpanStore()
@@ -193,6 +200,7 @@ class TracingPluginTest {
             }
 
         @Test
+        @DisplayName("should record UNMATCHED on 404 without leaking raw path")
         fun `should record UNMATCHED on 404 without leaking raw path`() =
             testApplication {
                 // Given
@@ -211,12 +219,14 @@ class TracingPluginTest {
 
                 // Then
                 assertEquals(HttpStatusCode.NotFound, response.status)
-                val serverSpan = store.snapshot().single()
+                val serverSpan = store.snapshot()
+                    .single()
                 assertEquals("GET UNMATCHED", serverSpan.name)
                 assertEquals(404, serverSpan.statusCode)
             }
 
         @Test
+        @DisplayName("should record sanitized errorType without raw exception messages")
         fun `should record sanitized errorType without raw exception messages`() =
             testApplication {
                 // Given
@@ -235,14 +245,18 @@ class TracingPluginTest {
 
                 // Then
                 assertEquals(HttpStatusCode.InternalServerError, response.status)
-                val serverSpan = store.snapshot().single()
+                val serverSpan = store.snapshot()
+                    .single()
                 assertEquals(500, serverSpan.statusCode)
                 assertEquals("IllegalStateException", serverSpan.errorType)
-                assertFalse(serverSpan.toString().contains("sk_live_123456"))
-                assertFalse(serverSpan.toString().contains("user@example.com"))
+                assertFalse(serverSpan.toString()
+                    .contains("sk_live_123456"))
+                assertFalse(serverSpan.toString()
+                    .contains("user@example.com"))
             }
 
         @Test
+        @DisplayName("should exclude health endpoint and respect tail sampling on errors")
         fun `should exclude health endpoint and respect tail sampling on errors`() =
             testApplication {
                 // Given
@@ -279,7 +293,8 @@ class TracingPluginTest {
             }
 
         @Test
-        fun `should attach validated correlationId when resolver is configured and ignore invalid ones`() =
+        @DisplayName("should attach validated correlationId when resolver is configured")
+        fun `should attach validated correlationId when resolver is configured`() =
             testApplication {
                 // Given
                 val store = InMemorySpanStore()
@@ -305,7 +320,8 @@ class TracingPluginTest {
                 }
 
                 // Then
-                val spans = store.snapshot().filter { it.kind == SpanKind.SERVER }
+                val spans = store.snapshot()
+                    .filter { it.kind == SpanKind.SERVER }
                 assertEquals(2, spans.size)
                 assertEquals("valid_corr_id", spans[0].correlationId)
                 assertNull(spans[1].correlationId)

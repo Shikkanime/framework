@@ -21,6 +21,7 @@ class TraceContextTest {
     inner class RootGenerationTests {
 
         @Test
+        @DisplayName("should generate valid non-zero lowercase hex identifiers for root context")
         fun `should generate valid non-zero lowercase hex identifiers for root context`() {
             // Given / When
             val context = TraceContext.createRoot()
@@ -34,6 +35,7 @@ class TraceContextTest {
         }
 
         @Test
+        @DisplayName("should format unsampled flag as 00 in traceparent")
         fun `should format unsampled flag as 00 in traceparent`() {
             // Given
             val context = TraceContext.createRoot(sampled = false)
@@ -52,7 +54,8 @@ class TraceContextTest {
     inner class TraceParentParsingTests {
 
         @Test
-        fun `should preserve traceId, set parentSpanId, and generate a new spanId from valid traceparent`() {
+        @DisplayName("should preserve traceId, set parentSpanId, and generate a new spanId")
+        fun `should preserve traceId, set parentSpanId, and generate a new spanId`() {
             // Given
             val traceId = "4bf92f3577b34da6a3ce929d0e0e4736"
             val upstreamSpanId = "00f067aa0ba902b7"
@@ -71,6 +74,7 @@ class TraceContextTest {
         }
 
         @Test
+        @DisplayName("should normalize uppercase hex characters and parse unsampled flag")
         fun `should normalize uppercase hex characters and parse unsampled flag`() {
             // Given
             val traceId = "4BF92F3577B34DA6A3CE929D0E0E4736"
@@ -87,6 +91,7 @@ class TraceContextTest {
         }
 
         @Test
+        @DisplayName("should accept future non-ff versions with trailing fields")
         fun `should accept future non-ff versions with trailing fields`() {
             // Given
             val traceId = "4bf92f3577b34da6a3ce929d0e0e4736"
@@ -116,7 +121,10 @@ class TraceContextTest {
                 "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-1"
             ]
         )
-        fun `should fall back to a fresh root context when traceparent is malformed`(malformed: String) {
+        @DisplayName("should fall back to a fresh root context when traceparent is malformed")
+        fun `should fall back to a fresh root context when traceparent is malformed`(
+            malformed: String
+        ) {
             // Given / When
             val context = TraceContext.fromTraceParent(malformed, defaultSampled = false)
 
@@ -133,6 +141,7 @@ class TraceContextTest {
     inner class PropagationAndValidationTests {
 
         @Test
+        @DisplayName("should derive a child span preserving traceId, traceState, and correlationId")
         fun `should derive a child span preserving traceId, traceState, and correlationId`() {
             // Given
             val parent = TraceContext.createRoot(sampled = true, correlationId = "session_1234")
@@ -150,6 +159,7 @@ class TraceContextTest {
         }
 
         @Test
+        @DisplayName("should reject invalid identifiers in TraceContext constructor")
         fun `should reject invalid identifiers in TraceContext constructor`() {
             // Given / When / Then
             assertThrows(IllegalArgumentException::class.java) {
@@ -168,7 +178,8 @@ class TraceContextTest {
         }
 
         @Test
-        fun `should drop unsafe tracestate and correlationId while preserving valid traceparent`() {
+        @DisplayName("should drop unsafe tracestate and correlationId while preserving traceparent")
+        fun `should drop unsafe tracestate and correlationId while preserving traceparent`() {
             // Given
             val header = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
 
@@ -186,6 +197,7 @@ class TraceContextTest {
         }
 
         @Test
+        @DisplayName("should propagate TraceContext across suspending coroutines")
         suspend fun `should propagate TraceContext across suspending coroutines`() {
             // Given
             val context = TraceContext.createRoot()
@@ -193,7 +205,8 @@ class TraceContextTest {
             // When
             val observed = withTraceContext(context) {
                 coroutineScope {
-                    async { currentTraceContext() }.await()
+                    async { currentTraceContext() }
+                        .await()
                 }
             }
 

@@ -39,3 +39,17 @@ fun <T, R> Page<T>.toDto(transform: (T) -> R): PageDto<R> =
         totalPages = totalPages,
         totalElements = totalElements
     )
+
+/**
+ * Wraps an already serializable page without transforming its elements.
+ *
+ * @return the JSON view of this page.
+ */
+fun <T> Page<T>.toDto(): PageDto<T> =
+    PageDto(
+        data = data,
+        page = page,
+        size = size,
+        totalPages = totalPages,
+        totalElements = totalElements
+    )

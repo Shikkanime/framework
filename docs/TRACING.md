@@ -24,20 +24,19 @@ split into two independent concerns:
 ### Package layout (`ktor/src/main/kotlin/tracing/`)
 
 - `TraceContext.kt` — W3C `traceparent` parser/formatter, `SecureRandom` hex ID generation,
-  `TraceContextElement`, `currentTraceContext()`, `withTraceContext()`, and call attributes.
-- `SpanRecord.kt` — `SpanRecord`, `SpanKind` (`SERVER`, `CLIENT`, `INTERNAL`), `TraceSummaryDto`,
-  `TraceDetailDto`, and `TraceFilter`.
-- `SpanExporter.kt` — `SpanExporter`, `NoopSpanExporter`, `SpanReader`, `InMemorySpanStore`, and
-  shared trace aggregation/filtering/pagination helpers.
-- `JsonlSpanStore.kt` — non-blocking daily-rotated JSONL file exporter and reader with retention
-  and GDPR erasure support.
-- `TracingConfig.kt` — `TracingConfig`, service name validation/resolution, and sampling defaults.
+  `TraceContextElement`, `currentTraceContext()`, `withTraceContext()`, and call attributes
+  (`traceContextAttribute`, `traceErrorAttribute`).
+- `TracingConfig.kt` — `TracingConfig`, service name validation/resolution, and sampling helpers.
 - `TracingPlugin.kt` — `Application.configureTracing()`, `withSpan()`, `SkipTracingPlugin`, and
   Ktor route template extraction.
 - `TracingClientPlugin.kt` — `TracingClient` Ktor HTTP client plugin installed by
   `createHttpClient()`.
-- `TracingController.kt` — `TraceQuery` (`@ModelAttribute` + `@Valid`) and `TracingController`
-  backing `Route.configureTracingRoutes(...)`.
+- `SpanExporter.kt` & `SpanReader.kt` — non-blocking export and asynchronous query/erasure
+  interfaces.
+- `models/` — `SpanKind`, `SpanRecord`, and `TraceFilter`.
+- `dtos/` — `TraceSummaryDto`, `TraceDetailDto`, and `TraceQuery` (`@ModelAttribute` + `@Valid`).
+- `impl/` — `NoopSpanExporter`, `InMemorySpanStore`, `JsonlSpanStore`, and `SpanAggregator`.
+- `controllers/` — `TracingController` backing `Route.configureTracingRoutes(...)`.
 
 ## 2. Server Configuration
 
