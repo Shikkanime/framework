@@ -15,7 +15,6 @@ import kotlin.reflect.full.*
  * schemas come from [ApiResponse] or [ApiResponses].
  *
  * @param kFunction controller function whose annotations describe the operation.
- * @see [ControllerBinder]
  */
 internal fun OpenApiOperation.Builder.describeOperation(kFunction: KFunction<*>) {
     val operation = kFunction.findAnnotation<Operation>() ?: return

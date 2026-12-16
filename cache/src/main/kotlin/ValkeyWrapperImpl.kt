@@ -21,7 +21,6 @@ class ValkeyWrapperImpl(private val client: GlideClient) : ValkeyWrapper {
      * Converts a string key to AWS Glide's internal [GlideString] representation.
      *
      * @return The [GlideString] instance.
-     * @see [GlideString]
      */
     private fun String.toGlideString(): GlideString =
         GlideString.of(this)
@@ -30,7 +29,6 @@ class ValkeyWrapperImpl(private val client: GlideClient) : ValkeyWrapper {
      * Converts a raw byte array payload to AWS Glide's internal [GlideString] representation.
      *
      * @return The [GlideString] instance wrapping the byte array.
-     * @see [GlideString]
      */
     private fun ByteArray.toGlideString(): GlideString =
         GlideString.of(this)
@@ -81,7 +79,6 @@ class ValkeyWrapperImpl(private val client: GlideClient) : ValkeyWrapper {
          * @param host Hostname or IP address of the Valkey server (defaults to `"localhost"`).
          * @param port Network port of the Valkey server (defaults to `6379`).
          * @return A newly initialized and connected [ValkeyWrapperImpl].
-         * @see [ValkeyWrapperImpl]
          */
         suspend fun connect(host: String = "localhost", port: Int = 6379): ValkeyWrapperImpl {
             val configuration = GlideClientConfiguration.builder()

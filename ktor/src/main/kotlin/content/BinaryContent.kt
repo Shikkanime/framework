@@ -16,7 +16,6 @@ import io.ktor.http.content.OutgoingContent
  * @property contentType media type of the payload.
  * @property etag validator identifying this exact payload, when the caller publishes one.
  * @property cacheControl `Cache-Control` directive of the response, when the caller publishes one.
- * @see fr.shikkanime.ktor.ResponseEntity.binary
  */
 class BinaryContent(
     private val bytes: ByteArray,

@@ -13,7 +13,6 @@ object TimeUtils {
      * Returns the current date and time used to track row creation and updates.
      *
      * @return the current date and time in UTC.
-     * @see [LocalDateTime]
      */
     fun now(): LocalDateTime =
         Clock.System.now()

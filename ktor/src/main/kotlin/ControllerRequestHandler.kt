@@ -39,7 +39,6 @@ internal object ControllerRequestHandler {
      * @param function controller function to invoke.
      * @param instance controller instance receiving the invocation.
      * @return a Ktor routing handler for the function.
-     * @see [ControllerBinder]
      */
     fun create(
         controllerClass: KClass<*>,
@@ -72,7 +71,6 @@ internal object ControllerRequestHandler {
      * @param call active Ktor application call.
      * @param function controller function to invoke.
      * @param instance controller instance receiving the invocation.
-     * @see [create]
      */
     private suspend fun invokeAndRespond(
         call: ApplicationCall,
@@ -97,7 +95,6 @@ internal object ControllerRequestHandler {
      * @param call active Ktor application call.
      * @param result return value from the controller function.
      * @param typeInfo declared body type metadata for generic response serialization.
-     * @see [invokeAndRespond]
      */
     private suspend fun respondWithResult(
         call: ApplicationCall,
@@ -125,7 +122,6 @@ internal object ControllerRequestHandler {
      *
      * @param call active Ktor application call.
      * @param exception exception thrown during argument resolution, validation, or invocation.
-     * @see [create]
      */
     private suspend fun respondWithFailure(call: ApplicationCall, exception: Exception) {
         val cause = (exception as? InvocationTargetException)?.targetException ?: exception
@@ -160,7 +156,6 @@ internal object ControllerRequestHandler {
      *
      * @param function controller function whose declared return type is read.
      * @return the body type, or `null` when the declaration does not describe one precisely.
-     * @see [respondWithResult]
      */
     @OptIn(InternalAPI::class) // Ktor marks the constructor its deprecation points to as internal.
     private fun responseTypeInfo(function: KFunction<*>): TypeInfo? {
@@ -185,7 +180,6 @@ internal object ControllerRequestHandler {
      *
      * @param bytes non-negative response size in bytes.
      * @return human-readable binary size.
-     * @see [create]
      */
     private fun formatBytes(bytes: Long): String =
         when {

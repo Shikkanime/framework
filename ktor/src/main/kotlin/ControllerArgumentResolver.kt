@@ -28,7 +28,6 @@ internal object ControllerArgumentResolver {
      * @param stringValue raw parameter value.
      * @return the converted value, or `null` for a nullable parameter with no convertible value.
      * @throws InvalidParameterException when a non-nullable parameter value fails its conversion.
-     * @see [parseValue]
      */
     private fun parseParameter(kParameter: KParameter, name: String, stringValue: String): Any? {
         val kClass = kParameter.type.classifier as? KClass<*>
@@ -51,7 +50,6 @@ internal object ControllerArgumentResolver {
      * @param kClass expected runtime class, or `null` when it cannot be determined.
      * @param stringValue raw parameter value.
      * @return the converted value, or `null` when a supported conversion fails.
-     * @see [parseParameter]
      */
     private fun parseValue(kClass: KClass<*>?, stringValue: String): Any? =
         when {
@@ -82,7 +80,6 @@ internal object ControllerArgumentResolver {
      * @return the value object built from the query parameters.
      * @throws InvalidParameterException when the type has no primary constructor, or when a required
      * property is absent or cannot be converted.
-     * @see [resolve]
      */
     private fun resolveModelAttribute(call: ApplicationCall, kParameter: KParameter): Any {
         val kClass = kParameter.type.classifier as? KClass<*>
@@ -120,7 +117,6 @@ internal object ControllerArgumentResolver {
      * @param function controller function being invoked.
      * @param instance controller instance receiving the call.
      * @return parameters and resolved values suitable for `callSuspendBy`.
-     * @see [ControllerRequestHandler]
      */
     suspend fun resolve(
         call: ApplicationCall,
@@ -145,7 +141,6 @@ internal object ControllerArgumentResolver {
      * @param call current Ktor application call.
      * @param kParameter parameter to inspect and resolve.
      * @param args mutable argument map populated for invocation.
-     * @see [resolve]
      */
     private suspend fun resolveAnnotatedParameter(
         call: ApplicationCall,
@@ -176,7 +171,6 @@ internal object ControllerArgumentResolver {
      * @param call current Ktor application call.
      * @param kParameter parameter annotated with [QueryParam].
      * @param args mutable argument map populated for invocation.
-     * @see [resolveAnnotatedParameter]
      */
     private fun resolveQueryParam(
         call: ApplicationCall,
@@ -197,7 +191,6 @@ internal object ControllerArgumentResolver {
      * @param call current Ktor application call.
      * @param kParameter parameter annotated with [PathParam].
      * @param args mutable argument map populated for invocation.
-     * @see [resolveAnnotatedParameter]
      */
     private fun resolvePathParam(
         call: ApplicationCall,
@@ -217,7 +210,6 @@ internal object ControllerArgumentResolver {
      * @param kParameter parameter annotated with [HttpHeader].
      * @param args mutable argument map populated for invocation.
      * @throws InvalidParameterException when a required header is absent.
-     * @see [resolveAnnotatedParameter]
      */
     private fun resolveHttpHeader(
         call: ApplicationCall,

@@ -26,7 +26,6 @@ data class ResponseEntity<T>(
          *
          * @param body response payload.
          * @return HTTP 200 [ResponseEntity].
-         * @see [ResponseEntity]
          */
         fun <T> ok(body: T): ResponseEntity<T> =
             ResponseEntity(body, HttpStatusCode.OK)
@@ -36,7 +35,6 @@ data class ResponseEntity<T>(
          *
          * @param body response payload.
          * @return HTTP 201 [ResponseEntity].
-         * @see [ResponseEntity]
          */
         fun <T> created(body: T): ResponseEntity<T> =
             ResponseEntity(body, HttpStatusCode.Created)
@@ -46,7 +44,6 @@ data class ResponseEntity<T>(
          *
          * @param body response payload.
          * @return HTTP 400 [ResponseEntity].
-         * @see [ResponseEntity]
          */
         fun <T> badRequest(body: T): ResponseEntity<T> =
             ResponseEntity(body, HttpStatusCode.BadRequest)
@@ -56,7 +53,6 @@ data class ResponseEntity<T>(
          *
          * @param body response payload.
          * @return HTTP 404 [ResponseEntity].
-         * @see [ResponseEntity]
          */
         fun <T> notFound(body: T): ResponseEntity<T> =
             ResponseEntity(body, HttpStatusCode.NotFound)
@@ -66,7 +62,6 @@ data class ResponseEntity<T>(
          *
          * @param body response payload.
          * @return HTTP 409 [ResponseEntity].
-         * @see [ResponseEntity]
          */
         fun <T> conflict(body: T): ResponseEntity<T> =
             ResponseEntity(body, HttpStatusCode.Conflict)
@@ -76,7 +71,6 @@ data class ResponseEntity<T>(
          *
          * @param body response payload.
          * @return HTTP 500 [ResponseEntity].
-         * @see [ResponseEntity]
          */
         fun <T> internalServerError(body: T): ResponseEntity<T> =
             ResponseEntity(body, HttpStatusCode.InternalServerError)
@@ -93,7 +87,6 @@ data class ResponseEntity<T>(
          * @param etag validator identifying this exact payload, when the caller publishes one.
          * @param cacheControl `Cache-Control` directive of the response, when the caller publishes one.
          * @return an HTTP 200 response holding the payload.
-         * @see [BinaryContent]
          */
         fun binary(
             payload: ByteArray,
@@ -108,7 +101,6 @@ data class ResponseEntity<T>(
          *
          * @param location address the client is sent to.
          * @return an HTTP 302 response carrying the location.
-         * @see [LocationContent]
          */
         fun redirect(location: String): ResponseEntity<OutgoingContent> =
             ResponseEntity(LocationContent(location), HttpStatusCode.Found)
@@ -118,7 +110,6 @@ data class ResponseEntity<T>(
          *
          * @param etag validator of the payload the client already holds, when the caller publishes one.
          * @return an HTTP 304 response carrying the validator.
-         * @see [NotModifiedContent]
          */
         fun notModified(etag: String? = null): ResponseEntity<OutgoingContent> =
             ResponseEntity(NotModifiedContent(etag), HttpStatusCode.NotModified)

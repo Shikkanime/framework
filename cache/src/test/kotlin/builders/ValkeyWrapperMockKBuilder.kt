@@ -17,7 +17,6 @@ class ValkeyWrapperMockKBuilder(
      * Builds a mocked [ValkeyWrapper] instance.
      *
      * @return Configured [ValkeyWrapper] mock.
-     * @see [ValkeyWrapper]
      */
     override fun build(): ValkeyWrapper =
         mockk<ValkeyWrapper>(relaxed = relaxed)

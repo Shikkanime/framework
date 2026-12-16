@@ -20,7 +20,6 @@ class ApplicationCallMockKBuilder(
      * Builds a relaxed [ApplicationCall] mock with configured query, path, and header values.
      *
      * @return Configured [ApplicationCall] mock.
-     * @see [ApplicationCall]
      */
     override fun build(): ApplicationCall {
         val mockK = mockk<ApplicationCall>(relaxed = true)

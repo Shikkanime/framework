@@ -15,7 +15,6 @@ import fr.shikkanime.validator.Min
  *
  * @property page one-based index of the requested page.
  * @property size maximum number of elements the page may hold.
- * @see [PageRequest]
  */
 data class PageQuery(
     @Min(PageRequest.MIN_PAGE) val page: Int = PageRequest.DEFAULT_PAGE,
@@ -25,7 +24,6 @@ data class PageQuery(
      * Converts the validated bounds to the core page request.
      *
      * @return the page request carrying these bounds.
-     * @see [PageRequest]
      */
     fun toPageRequest(): PageRequest =
         PageRequest(page, size)

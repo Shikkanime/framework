@@ -13,7 +13,6 @@ import org.jetbrains.exposed.v1.jdbc.SizedIterable
  *
  * @param request page and size to read.
  * @return the requested page with the total number of matches.
- * @see [Page]
  */
 fun <T> SizedIterable<T>.paginate(request: PageRequest): Page<T> {
     val totalElements = count()

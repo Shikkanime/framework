@@ -40,7 +40,6 @@ data class PageRequest(
          * @param size requested page size, or `null` when the client did not send one.
          * @param defaultSize page size used when [size] is `null`.
          * @return the validated page request.
-         * @see [Page]
          */
         fun of(page: Int?, size: Int?, defaultSize: Int = DEFAULT_SIZE): PageRequest =
             PageRequest(
@@ -55,7 +54,6 @@ data class PageRequest(
     }
 
     // Number of elements to skip before the requested page.
-    val offset: Long
-        get() =
-            (page - 1L) * size
+    val offset: Long =
+        (page - 1L) * size
 }

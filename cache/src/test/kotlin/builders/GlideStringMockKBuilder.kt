@@ -18,7 +18,6 @@ class GlideStringMockKBuilder(
      * Builds a mocked [GlideString] instance.
      *
      * @return Configured [GlideString] mock.
-     * @see [GlideString]
      */
     override fun build(): GlideString {
         val mockK = mockk<GlideString>()

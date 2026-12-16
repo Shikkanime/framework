@@ -24,9 +24,7 @@ internal class FileLogHandler(
     private var disabled = false
 
     override fun publish(record: LogRecord?) {
-        if (disabled || record == null)
-            return
-        if (!isLoggable(record))
+        if (disabled || record == null || !isLoggable(record))
             return
 
         try {

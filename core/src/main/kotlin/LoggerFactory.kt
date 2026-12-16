@@ -76,7 +76,6 @@ class LoggerFactory {
          *
          * @param name The name of the logger to create.
          * @return The configured logger instance.
-         * @see [getLogger]
          */
         private fun buildLogger(name: String): Logger {
             val logger = Logger.getLogger(name)
@@ -116,7 +115,6 @@ class LoggerFactory {
          * [getLogger] with an explicit class parameter instead.
          *
          * @return The logger associated with the calling class.
-         * @see [buildLogger]
          */
         fun getLogger(): Logger =
             getLogger(callerClassWalker.getCallerClass())
@@ -127,7 +125,6 @@ class LoggerFactory {
          *
          * @param clazz The class for which the logger is to be retrieved or created.
          * @return The logger associated with the provided class.
-         * @see [buildLogger]
          */
         fun getLogger(clazz: Class<*>): Logger =
             map.computeIfAbsent(clazz.name, ::buildLogger)
@@ -138,7 +135,6 @@ class LoggerFactory {
          *
          * @param name The name of the logger to retrieve or create.
          * @return The logger instance associated with the provided name.
-         * @see [buildLogger]
          */
         fun getLogger(name: String): Logger =
             map.computeIfAbsent(name, ::buildLogger)

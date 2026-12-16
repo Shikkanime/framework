@@ -21,7 +21,6 @@ class SingleFlight {
      * @param key Unique key identifying the operation to deduplicate.
      * @param block The asynchronous loader computation.
      * @return The result of the computation.
-     * @see [Cache]
      */
     suspend fun <T> doOnce(key: String, block: suspend () -> T): T {
         inFlight[key]?.let { return it.await() as T }

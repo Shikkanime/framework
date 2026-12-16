@@ -27,7 +27,6 @@ sealed class MessageDto {
          *
          * @param message human-readable error description.
          * @return serializable error response.
-         * @see [ErrorMessageDto]
          */
         fun error(message: String): ErrorMessageDto =
             ErrorMessageDto(message = message)

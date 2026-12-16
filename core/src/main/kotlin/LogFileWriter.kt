@@ -11,7 +11,7 @@ import java.time.Clock
 import java.time.Duration
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.util.Comparator
+import kotlin.streams.asSequence
 
 /**
  * Thread-safe writer for framework log files.
@@ -58,7 +58,6 @@ internal class LogFileWriter(
      * which is already newline-terminated, so this method writes it verbatim (no extra separator).
      *
      * @param text The formatted, newline-terminated log line.
-     * @see [FileLogHandler]
      */
     fun write(text: String) {
         synchronized(lock) {
@@ -89,8 +88,6 @@ internal class LogFileWriter(
 
     /**
      * Flushes the current log file, if any.
-     *
-     * @see [write]
      */
     fun flush() {
         synchronized(lock) {
@@ -104,8 +101,6 @@ internal class LogFileWriter(
      * Idempotent: multiple handlers may share this writer and JUL calls [close] on every handler
      * at shutdown / [java.util.logging.LogManager.reset]. Closing does not disable the sink: the
      * next [write] transparently re-opens the file (append), so file logging survives a reset.
-     *
-     * @see [write]
      */
     fun close() {
         synchronized(lock) {
@@ -118,8 +113,6 @@ internal class LogFileWriter(
 
     /**
      * Opens the active log file for today when no writer is currently open.
-     *
-     * @see [open]
      */
     private fun ensureOpen() {
         if (writer != null)
@@ -141,7 +134,6 @@ internal class LogFileWriter(
      * @param dir Resolved log directory.
      * @param date Target calendar date.
      * @param segment Segment number within [date].
-     * @see [fileFor]
      */
     private fun open(dir: Path, date: LocalDate, segment: Int) {
         val file = fileFor(dir, date, segment)
@@ -156,8 +148,6 @@ internal class LogFileWriter(
 
     /**
      * Closes the active writer and resets the byte counter.
-     *
-     * @see [close]
      */
     private fun closeCurrent() {
         writer?.close()
@@ -169,7 +159,6 @@ internal class LogFileWriter(
      * Rolls the active writer over to the first segment of [today].
      *
      * @param today New calendar date.
-     * @see [rollSegment]
      */
     private fun rollToNewDay(today: LocalDate) {
         closeCurrent()
@@ -184,7 +173,6 @@ internal class LogFileWriter(
      * Advances to the next unused log file segment for [today].
      *
      * @param today Active calendar date.
-     * @see [rollToNewDay]
      */
     private fun rollSegment(today: LocalDate) {
         closeCurrent()
@@ -203,18 +191,16 @@ internal class LogFileWriter(
      * @param dir Log directory to scan.
      * @param date Target calendar date.
      * @return Highest segment index, or `0` when none exist or listing fails.
-     * @see [segmentOf]
      */
     private fun selectActiveSegment(dir: Path, date: LocalDate): Int =
         try {
             Files.list(dir)
                 .use { stream ->
-                    stream.filter { Files.isRegularFile(it) }
-                        .map { segmentOf(date, it.fileName.toString()) }
-                        .filter { it != null }
-                        .map { it!! }
-                        .max(Comparator.naturalOrder())
-                        .orElse(0)
+                    stream.asSequence()
+                        .filter { Files.isRegularFile(it) }
+                        .mapNotNull { segmentOf(date, it.fileName.toString()) }
+                        .maxOrNull()
+                        ?: 0
                 }
         } catch (_: IOException) {
             0
@@ -226,7 +212,6 @@ internal class LogFileWriter(
      * @param date Expected calendar date.
      * @param fileName File name to parse.
      * @return Segment index, or `null` when [fileName] does not match.
-     * @see [selectActiveSegment]
      */
     private fun segmentOf(date: LocalDate, fileName: String): Int? {
         val prefix = dateFormatter.format(date)
@@ -246,7 +231,6 @@ internal class LogFileWriter(
      *
      * @param dir Log directory to clean.
      * @param today Current calendar date.
-     * @see [isOlderThan]
      */
     private fun runRetentionIfNeeded(dir: Path, today: LocalDate) {
         if (retentionRunDate == today)
@@ -257,13 +241,7 @@ internal class LogFileWriter(
         try {
             Files.list(dir)
                 .use { stream ->
-                    stream.filter { Files.isRegularFile(it) }
-                        .filter {
-                            it.fileName
-                                .toString()
-                                .matches(LOG_FILE_NAME)
-                        }
-                        .filter { isOlderThan(it, cutoff) }
+                    stream.filter { isExpiredLogFile(it, cutoff) }
                         .forEach { runCatching { Files.deleteIfExists(it) } }
                 }
         } catch (_: IOException) {
@@ -272,12 +250,25 @@ internal class LogFileWriter(
     }
 
     /**
+     * Checks whether [file] is a managed log file modified strictly before [cutoff].
+     *
+     * @param file Candidate path in the log directory.
+     * @param cutoff Epoch millisecond threshold.
+     * @return True when [file] should be removed by log retention.
+     */
+    private fun isExpiredLogFile(file: Path, cutoff: Long): Boolean =
+        Files.isRegularFile(file) &&
+            file.fileName
+                .toString()
+                .matches(LOG_FILE_NAME) &&
+            isOlderThan(file, cutoff)
+
+    /**
      * Checks whether [file] was last modified before [cutoff].
      *
      * @param file Candidate log file.
      * @param cutoff Epoch millisecond threshold.
      * @return True when [file] is strictly older than [cutoff].
-     * @see [runRetentionIfNeeded]
      */
     private fun isOlderThan(file: Path, cutoff: Long): Boolean =
         try {
@@ -294,7 +285,6 @@ internal class LogFileWriter(
      * @param date Log date.
      * @param segment Zero-based segment number.
      * @return Path to the log segment file.
-     * @see [open]
      */
     private fun fileFor(dir: Path, date: LocalDate, segment: Int): Path =
         dir.resolve(
@@ -308,7 +298,6 @@ internal class LogFileWriter(
      * Resolves and caches the target log directory from constructor, environment, property, or cwd.
      *
      * @return Resolved log directory path.
-     * @see [requireLogDirectory]
      */
     private fun resolveLogDirectory(): Path {
         logDirectory?.let { return it }
@@ -328,7 +317,6 @@ internal class LogFileWriter(
      * Returns the previously resolved log directory or throws if uninitialized.
      *
      * @return Resolved log directory path.
-     * @see [resolveLogDirectory]
      */
     private fun requireLogDirectory(): Path =
         logDirectory ?: throw IllegalStateException("Log directory not resolved")

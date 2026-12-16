@@ -33,12 +33,12 @@ class DatabaseWrapper(
 ) {
     private val hikariConfig = HikariConfig()
         .apply {
-        this.jdbcUrl = this@DatabaseWrapper.jdbcUrl
-        this.driverClassName = this@DatabaseWrapper.driverClassName
-        this.maximumPoolSize = this@DatabaseWrapper.maximumPoolSize
-        this.isReadOnly = this@DatabaseWrapper.isReadOnly
-        this.transactionIsolation = this@DatabaseWrapper.transactionIsolation
-    }
+            this.jdbcUrl = this@DatabaseWrapper.jdbcUrl
+            this.driverClassName = this@DatabaseWrapper.driverClassName
+            this.maximumPoolSize = this@DatabaseWrapper.maximumPoolSize
+            this.isReadOnly = this@DatabaseWrapper.isReadOnly
+            this.transactionIsolation = this@DatabaseWrapper.transactionIsolation
+        }
     private val threadLocal = ThreadLocal<JdbcTransaction>()
     private val tables = mutableListOf<Table>()
 
@@ -51,7 +51,6 @@ class DatabaseWrapper(
      * @param block operation to execute with the current [JdbcTransaction] as receiver.
      * @return the value returned by [block].
      * @throws Exception when [block] fails; the original exception is propagated after rollback.
-     * @see [DatabaseWrapper]
      */
     internal fun <T> inTransaction(block: JdbcTransaction.() -> T): T {
         if (threadLocal.get() != null)
@@ -77,7 +76,6 @@ class DatabaseWrapper(
      *
      * @param tables tables managed by [initializeSchema] and [dropSchema].
      * @return `true` when the collection of registered tables changed.
-     * @see [initializeSchema]
      */
     fun addTables(vararg tables: Table): Boolean =
         this.tables.addAll(tables)
@@ -86,7 +84,6 @@ class DatabaseWrapper(
      * Creates the HikariCP data source and registers it as an Exposed database.
      *
      * @return the connected Exposed [Database].
-     * @see [DatabaseWrapper]
      */
     fun connect(): Database =
         Database.connect(datasource = HikariDataSource(hikariConfig))
@@ -100,8 +97,6 @@ class DatabaseWrapper(
      * Creates all registered Exposed tables that do not already exist.
      *
      * The schema operation is protected by Exposed's database lock.
-     *
-     * @see [dropSchema]
      */
     fun initializeSchema() {
         inTransaction { withDataBaseLock { SchemaUtils.create(*tables.toTypedArray()) } }
@@ -115,7 +110,6 @@ class DatabaseWrapper(
      *
      * @param changelogFile changelog location understood by Liquibase, such as a classpath XML file.
      * @throws Exception when Liquibase cannot load or apply the changelog.
-     * @see [initializeSchema]
      */
     fun migrateSchema(changelogFile: String) {
         inTransaction {
@@ -134,8 +128,6 @@ class DatabaseWrapper(
      * Drops all registered Exposed tables.
      *
      * The schema operation is protected by Exposed's database lock.
-     *
-     * @see [initializeSchema]
      */
     fun dropSchema() {
         inTransaction { withDataBaseLock { SchemaUtils.drop(*tables.toTypedArray()) } }
@@ -150,7 +142,6 @@ class DatabaseWrapper(
          * @return [DatabaseWrapper] bound to the active Exposed database.
          * @throws IllegalStateException when no database is connected or when the current database
          * was not connected through [DatabaseWrapper].
-         * @see [DatabaseWrapper]
          */
         internal fun current(): DatabaseWrapper {
             val database = TransactionManager.currentOrNull()?.db

@@ -41,7 +41,6 @@ object StringUtils {
      * @return a randomly generated string matching the requested length and character requirements
      * @throws IllegalArgumentException if [length] is not greater than zero or is shorter than
      * the number of required character categories
-     * @see [Random]
      */
     fun generateRandomString(
         length: Int,
@@ -90,7 +89,6 @@ object StringUtils {
      * @param shouldHaveAtLeastOneNumber whether digits are required.
      * @param shouldHaveAtLeastOneSpecial whether special characters are required.
      * @return list of required character alphabets.
-     * @see [generateRandomString]
      */
     private fun collectRequiredAlphabets(
         includeSpecial: Boolean,
@@ -115,7 +113,6 @@ object StringUtils {
      *
      * @param includeSpecial whether to include [ALPHABET_SPECIAL].
      * @return combined alphabet string.
-     * @see [generateRandomString]
      */
     private fun buildAlphabet(includeSpecial: Boolean): String =
         ALPHABET_UPPERCASE +
