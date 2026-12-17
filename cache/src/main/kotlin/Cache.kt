@@ -54,7 +54,8 @@ class Cache(
      */
     private suspend fun readVersion(bucket: String): Long {
         val cacheKey = versionKey(bucket)
-        l1.get(cacheKey)?.let { return it as Long }
+        l1.get(cacheKey)
+            ?.let { return it as Long }
         val version = valkeyWrapper.get(cacheKey)
             ?.let { codec.decodeVersion(it) }
             ?: 0
@@ -79,13 +80,15 @@ class Cache(
         loader: suspend () -> T,
         serializer: KSerializer<T>
     ): T {
-        l1.get(fullKey)?.let { return it as T }
+        l1.get(fullKey)
+            ?.let { return it as T }
 
-        valkeyWrapper.get(fullKey)?.let {
-            val value = codec.decode(it, serializer)
-            l1.put(fullKey, value, ttl)
-            return value
-        }
+        valkeyWrapper.get(fullKey)
+            ?.let {
+                val value = codec.decode(it, serializer)
+                l1.put(fullKey, value, ttl)
+                return value
+            }
 
         val value = loader()
         l1.put(fullKey, value, ttl)

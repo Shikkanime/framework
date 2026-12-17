@@ -65,5 +65,6 @@ Before concluding your task, perform a final check:
 - Are database calls enclosed in transactions when required?
 - Is validation logic tested and error responses sanitized?
 - Have you verified the build and tests with `./gradlew test`?
+- Does the Kotlin linter pass without violations (`./gradlew lintKotlin`, provided by the `tools/kotlin-linter` submodule; see `.agents/skills/kotlin-linter/SKILL.md`)?
 
 Consult additional guides for [Cache](guidelines/CACHE.md), [Database](guidelines/DATABASE.md), and [Performance](guidelines/PERFORMANCE.md) rules as needed.

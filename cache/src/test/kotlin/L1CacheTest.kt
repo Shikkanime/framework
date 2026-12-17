@@ -14,6 +14,7 @@ class L1CacheTest {
     inner class StorageTests {
 
         @Test
+        @DisplayName("should return stored value when key exists and has not expired")
         fun `should return stored value when key exists and has not expired`() {
             // Given
             val l1Cache = L1Cache()
@@ -29,6 +30,7 @@ class L1CacheTest {
         }
 
         @Test
+        @DisplayName("should return null when key does not exist")
         fun `should return null when key does not exist`() {
             // Given
             val l1Cache = L1Cache()
@@ -41,6 +43,7 @@ class L1CacheTest {
         }
 
         @Test
+        @DisplayName("should return null and evict entry when TTL has expired")
         fun `should return null and evict entry when TTL has expired`() {
             // Given
             val l1Cache = L1Cache()
@@ -62,6 +65,7 @@ class L1CacheTest {
     inner class EvictionTests {
 
         @Test
+        @DisplayName("should evict eldest accessed entry when maxSize is exceeded")
         fun `should evict eldest accessed entry when maxSize is exceeded`() {
             // Given
             val maxSize = 3
@@ -81,6 +85,7 @@ class L1CacheTest {
         }
 
         @Test
+        @DisplayName("should remove specific entry when remove is called")
         fun `should remove specific entry when remove is called`() {
             // Given
             val l1Cache = L1Cache()
@@ -94,6 +99,7 @@ class L1CacheTest {
         }
 
         @Test
+        @DisplayName("should clear all entries when clear is called")
         fun `should clear all entries when clear is called`() {
             // Given
             val l1Cache = L1Cache()

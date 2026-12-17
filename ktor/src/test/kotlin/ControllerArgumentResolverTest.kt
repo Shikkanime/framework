@@ -1,19 +1,16 @@
 package fr.shikkanime.ktor
 
-import io.ktor.server.application.ApplicationCall
-import io.mockk.every
-import io.mockk.mockk
+import fr.shikkanime.ktor.builders.ApplicationCallMockKBuilder
 import kotlinx.coroutines.runBlocking
-import kotlin.uuid.Uuid
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
-import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import kotlin.uuid.Uuid
 
 class ControllerArgumentResolverTest {
-
     enum class TestStatus { ACTIVE, INACTIVE }
 
     class SampleController {
@@ -64,11 +61,14 @@ class ControllerArgumentResolverTest {
     inner class ResolutionTests {
 
         @Test
+        @DisplayName("should resolve query and path parameters natively in suspend test")
         suspend fun `should resolve query and path parameters natively in suspend test`() {
             // Given
-            val call = mockk<ApplicationCall>(relaxed = true)
-            every { call.request.queryParameters["name"] } returns "Shikkanime"
-            every { call.parameters["id"] } returns "123"
+            val call = ApplicationCallMockKBuilder {
+                queryParameters = mapOf("name" to "Shikkanime")
+                pathParameters = mapOf("id" to "123")
+            }
+                .build()
 
             val controller = SampleController()
             val function = SampleController::sampleEndpoint
@@ -84,16 +84,21 @@ class ControllerArgumentResolverTest {
         }
 
         @Test
+        @DisplayName("should convert Long Double Boolean Enum and Uuid parameter types")
         suspend fun `should convert Long Double Boolean Enum and Uuid parameter types`() {
             // Given
             val targetUuid = Uuid.random()
-            val call = mockk<ApplicationCall>(relaxed = true)
-            every { call.request.queryParameters["longVal"] } returns "9876543210"
-            every { call.request.queryParameters["doubleVal"] } returns "3.14159"
-            every { call.request.queryParameters["boolVal"] } returns "true"
-            every { call.request.queryParameters["status"] } returns "active"
-            every { call.request.queryParameters["uuid"] } returns targetUuid.toString()
-            every { call.request.queryParameters["optional"] } returns null
+            val call = ApplicationCallMockKBuilder {
+                queryParameters = mapOf(
+                    "longVal" to "9876543210",
+                    "doubleVal" to "3.14159",
+                    "boolVal" to "true",
+                    "status" to "active",
+                    "uuid" to targetUuid.toString(),
+                    "optional" to null
+                )
+            }
+                .build()
 
             val controller = SampleController()
             val function = SampleController::typeEndpoint
@@ -111,11 +116,16 @@ class ControllerArgumentResolverTest {
         }
 
         @Test
+        @DisplayName("should refuse the request when a numeric or boolean conversion fails")
         suspend fun `should refuse the request when a numeric or boolean conversion fails`() {
             // Given
-            val call = mockk<ApplicationCall>(relaxed = true)
-            every { call.request.queryParameters["longVal"] } returns "invalid_number"
-            every { call.request.queryParameters["boolVal"] } returns "not_a_bool"
+            val call = ApplicationCallMockKBuilder {
+                queryParameters = mapOf(
+                    "longVal" to "invalid_number",
+                    "boolVal" to "not_a_bool"
+                )
+            }
+                .build()
 
             val controller = SampleController()
             val function = SampleController::typeEndpoint
@@ -130,10 +140,13 @@ class ControllerArgumentResolverTest {
         }
 
         @Test
+        @DisplayName("should resolve an optional parameter to null when its value does not match its type")
         suspend fun `should resolve an optional parameter to null when its value does not match its type`() {
             // Given
-            val call = mockk<ApplicationCall>(relaxed = true)
-            every { call.request.queryParameters["id"] } returns "not-a-uuid"
+            val call = ApplicationCallMockKBuilder {
+                queryParameters = mapOf("id" to "not-a-uuid")
+            }
+                .build()
 
             val controller = SampleController()
             val function = SampleController::optionalEndpoint
@@ -151,10 +164,13 @@ class ControllerArgumentResolverTest {
     inner class HeaderResolutionTests {
 
         @Test
+        @DisplayName("should resolve a required header")
         suspend fun `should resolve a required header`() {
             // Given
-            val call = mockk<ApplicationCall>(relaxed = true)
-            every { call.request.headers["If-None-Match"] } returns "\"a1b2c3d4\""
+            val call = ApplicationCallMockKBuilder {
+                headers = mapOf("If-None-Match" to "\"a1b2c3d4\"")
+            }
+                .build()
 
             // When
             val args = ControllerArgumentResolver.resolve(
@@ -169,11 +185,16 @@ class ControllerArgumentResolverTest {
         }
 
         @Test
+        @DisplayName("should leave an absent optional header null")
         suspend fun `should leave an absent optional header null`() {
             // Given
-            val call = mockk<ApplicationCall>(relaxed = true)
-            every { call.request.headers["If-None-Match"] } returns "\"a1b2c3d4\""
-            every { call.request.headers["If-Modified-Since"] } returns null
+            val call = ApplicationCallMockKBuilder {
+                headers = mapOf(
+                    "If-None-Match" to "\"a1b2c3d4\"",
+                    "If-Modified-Since" to null
+                )
+            }
+                .build()
 
             // When
             val args = ControllerArgumentResolver.resolve(
@@ -189,10 +210,13 @@ class ControllerArgumentResolverTest {
         }
 
         @Test
+        @DisplayName("should refuse an absent required header")
         suspend fun `should refuse an absent required header`() {
             // Given
-            val call = mockk<ApplicationCall>(relaxed = true)
-            every { call.request.headers["If-None-Match"] } returns null
+            val call = ApplicationCallMockKBuilder {
+                headers = mapOf("If-None-Match" to null)
+            }
+                .build()
 
             // When / Then
             assertThrows<InvalidParameterException> {
@@ -212,11 +236,13 @@ class ControllerArgumentResolverTest {
     inner class ModelAttributeTests {
 
         @Test
+        @DisplayName("should read every property from the query parameters")
         suspend fun `should read every property from the query parameters`() {
             // Given
-            val call = mockk<ApplicationCall>(relaxed = true)
-            every { call.request.queryParameters["page"] } returns "3"
-            every { call.request.queryParameters["size"] } returns "50"
+            val call = ApplicationCallMockKBuilder {
+                queryParameters = mapOf("page" to "3", "size" to "50")
+            }
+                .build()
 
             // When
             val args = ControllerArgumentResolver.resolve(
@@ -230,11 +256,13 @@ class ControllerArgumentResolverTest {
         }
 
         @Test
+        @DisplayName("should keep the constructor defaults when a property is absent")
         suspend fun `should keep the constructor defaults when a property is absent`() {
             // Given
-            val call = mockk<ApplicationCall>(relaxed = true)
-            every { call.request.queryParameters["page"] } returns null
-            every { call.request.queryParameters["size"] } returns null
+            val call = ApplicationCallMockKBuilder {
+                queryParameters = mapOf("page" to null, "size" to null)
+            }
+                .build()
 
             // When
             val args = ControllerArgumentResolver.resolve(
@@ -248,10 +276,13 @@ class ControllerArgumentResolverTest {
         }
 
         @Test
+        @DisplayName("should refuse the request when a required property is absent")
         suspend fun `should refuse the request when a required property is absent`() {
             // Given
-            val call = mockk<ApplicationCall>(relaxed = true)
-            every { call.request.queryParameters["term"] } returns null
+            val call = ApplicationCallMockKBuilder {
+                queryParameters = mapOf("term" to null)
+            }
+                .build()
 
             // When / Then
             assertThrows<InvalidParameterException> {
@@ -266,11 +297,13 @@ class ControllerArgumentResolverTest {
         }
 
         @Test
+        @DisplayName("should refuse the request when a required property is not convertible")
         suspend fun `should refuse the request when a required property is not convertible`() {
             // Given
-            val call = mockk<ApplicationCall>(relaxed = true)
-            every { call.request.queryParameters["page"] } returns "not-a-number"
-            every { call.request.queryParameters["size"] } returns null
+            val call = ApplicationCallMockKBuilder {
+                queryParameters = mapOf("page" to "not-a-number", "size" to null)
+            }
+                .build()
 
             // When / Then
             assertThrows<InvalidParameterException> {

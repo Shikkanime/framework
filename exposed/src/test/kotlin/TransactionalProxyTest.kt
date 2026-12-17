@@ -2,9 +2,10 @@ package fr.shikkanime.exposed
 
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import java.util.UUID
 
@@ -37,6 +38,7 @@ class TransactionalProxyTest {
     }
 
     @Test
+    @DisplayName("should use the wrapper associated with the current database by default")
     fun `should use the wrapper associated with the current database by default`() {
         // Given
         val databaseWrapper = createDatabaseWrapper()
@@ -44,7 +46,8 @@ class TransactionalProxyTest {
         val service = TransactionalProxy(
             TransactionAwareServiceImpl(),
             TransactionAwareService::class.java
-        ).create()
+        )
+            .create()
 
         // When
         val transactionActive = service.isTransactionActive()
@@ -54,9 +57,14 @@ class TransactionalProxyTest {
     }
 
     @Test
+    @DisplayName("should fail when the current database has no wrapper")
     fun `should fail when the current database has no wrapper`() {
         // Given
-        val databaseName = "unmanaged_${UUID.randomUUID().toString().replace("-", "")}"
+        val databaseName = "unmanaged_${
+            UUID.randomUUID()
+                .toString()
+                .replace("-", "")
+        }"
         Database.connect(
             url = "jdbc:h2:mem:$databaseName;DB_CLOSE_DELAY=-1",
             driver = "org.h2.Driver"
@@ -72,6 +80,7 @@ class TransactionalProxyTest {
     }
 
     @Test
+    @DisplayName("should keep supporting an explicit database wrapper")
     fun `should keep supporting an explicit database wrapper`() {
         // Given
         val databaseWrapper = createDatabaseWrapper()
@@ -80,7 +89,8 @@ class TransactionalProxyTest {
             databaseWrapper,
             TransactionAwareServiceImpl(),
             TransactionAwareService::class.java
-        ).create()
+        )
+            .create()
 
         // When
         val transactionActive = service.isTransactionActive()
@@ -90,6 +100,7 @@ class TransactionalProxyTest {
     }
 
     @Test
+    @DisplayName("should rethrow the exact exception thrown by a transactional method")
     fun `should rethrow the exact exception thrown by a transactional method`() {
         // Given
         val databaseWrapper = createDatabaseWrapper()
@@ -97,7 +108,8 @@ class TransactionalProxyTest {
         val service = TransactionalProxy(
             ThrowingServiceImpl(),
             ThrowingService::class.java
-        ).create()
+        )
+            .create()
 
         // When
         val thrown = assertThrows(IllegalArgumentException::class.java) {
@@ -110,6 +122,7 @@ class TransactionalProxyTest {
     }
 
     @Test
+    @DisplayName("should rethrow the exact exception thrown by a non-transactional method")
     fun `should rethrow the exact exception thrown by a non-transactional method`() {
         // Given
         val databaseWrapper = createDatabaseWrapper()
@@ -117,7 +130,8 @@ class TransactionalProxyTest {
         val service = TransactionalProxy(
             ThrowingServiceImpl(),
             ThrowingService::class.java
-        ).create()
+        )
+            .create()
 
         // When
         val thrown = assertThrows(IllegalStateException::class.java) {
@@ -130,7 +144,11 @@ class TransactionalProxyTest {
     }
 
     private fun createDatabaseWrapper(): DatabaseWrapper {
-        val databaseName = "transactional_proxy_${UUID.randomUUID().toString().replace("-", "")}"
+        val databaseName = "transactional_proxy_${
+            UUID.randomUUID()
+                .toString()
+                .replace("-", "")
+        }"
         return DatabaseWrapper(
             jdbcUrl = "jdbc:h2:mem:$databaseName;DB_CLOSE_DELAY=-1",
             driverClassName = "org.h2.Driver",

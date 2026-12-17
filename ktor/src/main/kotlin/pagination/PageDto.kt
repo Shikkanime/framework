@@ -15,7 +15,6 @@ import kotlinx.serialization.Serializable
  * @property size maximum number of elements a page may hold.
  * @property totalPages number of pages the query matches span.
  * @property totalElements number of elements matching the query, all pages included.
- * @see [Page]
  */
 @Serializable
 data class PageDto<T>(

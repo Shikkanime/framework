@@ -42,6 +42,7 @@ class ValidatorTest {
     @DisplayName("tests for NotNull constraint")
     inner class NotNullTests {
         @Test
+        @DisplayName("should pass validation when field is not null")
         fun `should pass validation when field is not null`() {
             // Given
             val dto = SampleNotNullDto(name = "Shikkanime")
@@ -51,6 +52,7 @@ class ValidatorTest {
         }
 
         @Test
+        @DisplayName("should throw exception when field is null")
         fun `should throw exception when field is null`() {
             // Given
             val dto = SampleNotNullDto(name = null)
@@ -68,6 +70,7 @@ class ValidatorTest {
     inner class NotBlankTests {
         @ParameterizedTest
         @ValueSource(strings = ["XYZ123", "Valid Code", "12345"])
+        @DisplayName("should pass validation when string is not blank")
         fun `should pass validation when string is not blank`(validCode: String) {
             // Given
             val dto = SampleNotBlankDto(code = validCode)
@@ -78,6 +81,7 @@ class ValidatorTest {
 
         @ParameterizedTest
         @ValueSource(strings = ["", "   ", "\t\n"])
+        @DisplayName("should throw exception when string is blank or whitespace")
         fun `should throw exception when string is blank or whitespace`(blankCode: String) {
             // Given
             val dto = SampleNotBlankDto(code = blankCode)
@@ -94,6 +98,7 @@ class ValidatorTest {
     @DisplayName("tests for NotEmpty constraint")
     inner class NotEmptyTests {
         @Test
+        @DisplayName("should pass validation when collection is non-empty")
         fun `should pass validation when collection is non-empty`() {
             // Given
             val dto = SampleNotEmptyDto(items = listOf("item1"))
@@ -103,6 +108,7 @@ class ValidatorTest {
         }
 
         @Test
+        @DisplayName("should throw exception when collection is empty")
         fun `should throw exception when collection is empty`() {
             // Given
             val dto = SampleNotEmptyDto(items = emptyList())
@@ -119,6 +125,7 @@ class ValidatorTest {
     @DisplayName("tests for RequireAtLeastOneValid constraint")
     inner class RequireAtLeastOneValidTests {
         @Test
+        @DisplayName("should pass validation when at least one field is non-null")
         fun `should pass validation when at least one field is non-null`() {
             // Given
             val dto = SampleAtLeastOneDto(fieldA = "value", fieldB = null)
@@ -128,6 +135,7 @@ class ValidatorTest {
         }
 
         @Test
+        @DisplayName("should throw exception when all fields are null")
         fun `should throw exception when all fields are null`() {
             // Given
             val dto = SampleAtLeastOneDto(fieldA = null, fieldB = null)
@@ -144,6 +152,7 @@ class ValidatorTest {
     @DisplayName("tests for Min and Max constraints")
     inner class RangeTests {
         @Test
+        @DisplayName("should pass validation on both bounds")
         fun `should pass validation on both bounds`() {
             // Given
             val atMinimum = SampleRangeDto(value = 1)
@@ -155,6 +164,7 @@ class ValidatorTest {
         }
 
         @Test
+        @DisplayName("should refuse a value below the minimum")
         fun `should refuse a value below the minimum`() {
             // Given
             val dto = SampleRangeDto(value = 0)
@@ -167,6 +177,7 @@ class ValidatorTest {
         }
 
         @Test
+        @DisplayName("should refuse a value above the maximum")
         fun `should refuse a value above the maximum`() {
             // Given
             val dto = SampleRangeDto(value = 21)
@@ -179,6 +190,7 @@ class ValidatorTest {
         }
 
         @Test
+        @DisplayName("should ignore a null value")
         fun `should ignore a null value`() {
             // Given
             val dto = SampleRangeDto(value = null)

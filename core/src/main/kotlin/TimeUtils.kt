@@ -15,5 +15,6 @@ object TimeUtils {
      * @return the current date and time in UTC.
      */
     fun now(): LocalDateTime =
-        Clock.System.now().toLocalDateTime(TimeZone.UTC)
+        Clock.System.now()
+            .toLocalDateTime(TimeZone.UTC)
 }

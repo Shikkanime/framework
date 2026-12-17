@@ -20,7 +20,7 @@ class CompressionTest {
 
     @Test
     @DisplayName("should compress a response above the threshold when the client accepts gzip")
-    fun `should compress a response above the threshold when the client accepts gzip`() =
+    fun `should compress a response above the threshold when the client accepts gzip`() {
         testApplication {
             application {
                 configureDefaultModules()
@@ -39,14 +39,17 @@ class CompressionTest {
 
             val decoded = GZIPInputStream(
                 ByteArrayInputStream(response.bodyAsBytes())
-            ).readBytes().decodeToString()
+            )
+                .readBytes()
+                .decodeToString()
 
             assertEquals(512, decoded.length)
         }
+    }
 
     @Test
     @DisplayName("should not compress a response when the client accepts no encoding")
-    fun `should not compress a response when the client accepts no encoding`() =
+    fun `should not compress a response when the client accepts no encoding`() {
         testApplication {
             application {
                 configureDefaultModules()
@@ -62,6 +65,12 @@ class CompressionTest {
             }
 
             assertNull(response.headers[HttpHeaders.ContentEncoding])
-            assertEquals(512, response.bodyAsBytes().decodeToString().length)
+            assertEquals(
+                512,
+                response.bodyAsBytes()
+                    .decodeToString()
+                    .length
+            )
         }
+    }
 }

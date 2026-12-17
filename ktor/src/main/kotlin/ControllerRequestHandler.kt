@@ -4,9 +4,10 @@ import fr.shikkanime.core.LoggerFactory
 import fr.shikkanime.ktor.dtos.MessageDto
 import fr.shikkanime.validator.Validator
 import fr.shikkanime.validator.exceptions.ObjectNotValidException
-import io.ktor.http.*
-import io.ktor.server.response.*
-import io.ktor.server.routing.*
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.response.respond
+import io.ktor.server.routing.RoutingContext
 import io.ktor.util.reflect.TypeInfo
 import io.ktor.utils.io.InternalAPI
 import java.lang.reflect.InvocationTargetException
@@ -19,13 +20,13 @@ import kotlin.reflect.full.hasAnnotation
  * Creates Ktor handlers that invoke controller functions and translate their results to responses.
  */
 internal object ControllerRequestHandler {
-    private val logger = LoggerFactory.getLogger()
-
     private const val MILLIS_IN_NANOSECONDS = 1_000_000.0
     private const val KIBIBYTE = 1_024.0
     private const val KIBIBYTE_FORMAT = "%.2f KiB"
     private const val MEBIBYTE = 1_048_576.0
     private const val MEBIBYTE_FORMAT = "%.2f MiB"
+
+    private val logger = LoggerFactory.getLogger()
 
     /**
      * Creates a request handler for one reflected controller function.
@@ -43,60 +44,102 @@ internal object ControllerRequestHandler {
         controllerClass: KClass<*>,
         function: KFunction<*>,
         instance: Any
-    ): suspend RoutingContext.() -> Unit = {
-        logger.info("Start - ${controllerClass.simpleName}.${function.name}")
-        val start = System.nanoTime()
-        try {
-            // Argument resolution belongs to the guarded part: a malformed parameter is a client
-            // error and must reach the refusal below, not escape to a 500.
-            val args = ControllerArgumentResolver.resolve(call, function, instance)
-
-            args.filter { (kParameter, value) -> kParameter.hasAnnotation<Valid>() && value != null }
-                .forEach { (_, value) -> Validator.validate(value!!) }
-
-            val typeInfo = responseTypeInfo(function)
-
-            when (val result = function.callSuspendBy(args)) {
-                is ResponseEntity<*> ->
-                    if (typeInfo == null) {
-                        call.respond(result.status, result.body ?: "")
-                    } else {
-                        call.respond(result.status, result.body ?: "", typeInfo)
-                    }
-
-                else ->
-                    if (typeInfo == null) {
-                        call.respond(result ?: "")
-                    } else {
-                        call.respond(result ?: "", typeInfo)
-                    }
+    ): suspend RoutingContext.() -> Unit =
+        {
+            logger.info("Start - ${controllerClass.simpleName}.${function.name}")
+            val start = System.nanoTime()
+            try {
+                invokeAndRespond(call, function, instance)
+            } catch (exception: Exception) {
+                respondWithFailure(call, exception)
             }
-        } catch (exception: Exception) {
-            val cause = (exception as? InvocationTargetException)?.targetException ?: exception
-            cause.printStackTrace()
 
-            when (cause) {
-                is ObjectNotValidException ->
-                    call.respond(HttpStatusCode.BadRequest, MessageDto.error(cause.message))
+            val durationMs = (System.nanoTime() - start) / MILLIS_IN_NANOSECONDS
+            val sizeLog = call.attributes.getOrNull(ResponseSizeAttribute)
+                ?.let(::formatBytes)
+                ?: "NaN"
 
-                is InvalidParameterException ->
-                    call.respond(HttpStatusCode.BadRequest, MessageDto.error(cause.message))
-
-                else ->
-                    call.respond(
-                        HttpStatusCode.InternalServerError,
-                        MessageDto.error("An unexpected error occurred")
-                    )
-            }
+            logger.info(
+                "End - ${controllerClass.simpleName}.${function.name} " +
+                    "(${"%.2f ms".format(durationMs)}; $sizeLog)"
+            )
         }
 
-        val durationMs = (System.nanoTime() - start) / MILLIS_IN_NANOSECONDS
-        val sizeLog = call.attributes.getOrNull(ResponseSizeAttribute)?.let(::formatBytes) ?: "NaN"
+    /**
+     * Resolves arguments, validates `@Valid` inputs, invokes [function], and writes the HTTP response.
+     *
+     * @param call active Ktor application call.
+     * @param function controller function to invoke.
+     * @param instance controller instance receiving the invocation.
+     */
+    private suspend fun invokeAndRespond(
+        call: ApplicationCall,
+        function: KFunction<*>,
+        instance: Any
+    ) {
+        // Argument resolution belongs to the guarded part: a malformed parameter is a client
+        // error and must reach the refusal below, not escape to a 500.
+        val args = ControllerArgumentResolver.resolve(call, function, instance)
 
-        logger.info(
-            "End - ${controllerClass.simpleName}.${function.name} " +
-                "(${"%.2f ms".format(durationMs)}; $sizeLog)"
-        )
+        args.filter { (kParameter, value) -> kParameter.hasAnnotation<Valid>() && value != null }
+            .forEach { (_, value) -> Validator.validate(value!!) }
+
+        val typeInfo = responseTypeInfo(function)
+        val result = function.callSuspendBy(args)
+        respondWithResult(call, result, typeInfo)
+    }
+
+    /**
+     * Writes [result] to [call], honoring [ResponseEntity] status codes and optional [typeInfo].
+     *
+     * @param call active Ktor application call.
+     * @param result return value from the controller function.
+     * @param typeInfo declared body type metadata for generic response serialization.
+     */
+    private suspend fun respondWithResult(
+        call: ApplicationCall,
+        result: Any?,
+        typeInfo: TypeInfo?
+    ) {
+        if (result is ResponseEntity<*>) {
+            val payload = result.body ?: ""
+            if (typeInfo == null)
+                call.respond(result.status, payload)
+            else
+                call.respond(result.status, payload, typeInfo)
+            return
+        }
+
+        val payload = result ?: ""
+        if (typeInfo == null)
+            call.respond(payload)
+        else
+            call.respond(payload, typeInfo)
+    }
+
+    /**
+     * Maps a controller invocation failure to an HTTP 400 or HTTP 500 [MessageDto] response.
+     *
+     * @param call active Ktor application call.
+     * @param exception exception thrown during argument resolution, validation, or invocation.
+     */
+    private suspend fun respondWithFailure(call: ApplicationCall, exception: Exception) {
+        val cause = (exception as? InvocationTargetException)?.targetException ?: exception
+        cause.printStackTrace()
+
+        when (cause) {
+            is ObjectNotValidException ->
+                call.respond(HttpStatusCode.BadRequest, MessageDto.error(cause.message))
+
+            is InvalidParameterException ->
+                call.respond(HttpStatusCode.BadRequest, MessageDto.error(cause.message))
+
+            else ->
+                call.respond(
+                    HttpStatusCode.InternalServerError,
+                    MessageDto.error("An unexpected error occurred")
+                )
+        }
     }
 
     /**
@@ -117,15 +160,19 @@ internal object ControllerRequestHandler {
     @OptIn(InternalAPI::class) // Ktor marks the constructor its deprecation points to as internal.
     private fun responseTypeInfo(function: KFunction<*>): TypeInfo? {
         val declared = function.returnType
-        val bodyType = if (declared.classifier == ResponseEntity::class) {
+        val bodyType = if (declared.classifier == ResponseEntity::class)
             declared.arguments.firstOrNull()?.type
-        } else {
+        else
             declared
-        } ?: return null
+        if (bodyType == null)
+            return null
 
         val type = bodyType.classifier as? KClass<*> ?: return null
 
-        return if (type == Any::class) null else TypeInfo(type, bodyType.isMarkedNullable, bodyType)
+        return if (type == Any::class)
+            null
+        else
+            TypeInfo(type, bodyType.isMarkedNullable, bodyType)
     }
 
     /**

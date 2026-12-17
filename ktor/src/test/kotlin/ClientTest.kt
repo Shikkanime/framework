@@ -43,6 +43,7 @@ class ClientTest {
     inner class ClientConfigurationTests {
 
         @Test
+        @DisplayName("should create http client with timeout and content negotiation plugins")
         fun `should create http client with timeout and content negotiation plugins`() {
             // Given / When
             val client = createHttpClient()
@@ -60,7 +61,8 @@ class ClientTest {
     inner class ClientRequestTests {
 
         @Test
-        fun `should execute GET request and receive serialized response`() =
+        @DisplayName("should execute GET request and receive serialized response")
+        fun `should execute GET request and receive serialized response`() {
             testApplication {
                 // Given
                 application {
@@ -84,9 +86,11 @@ class ClientTest {
                 val getBody = getResponse.bodyAsText()
                 assertTrue(getBody.contains(""""name":"Client Test""""))
             }
+        }
 
         @Test
-        fun `should execute POST request with JSON payload and receive serialized response`() =
+        @DisplayName("should execute POST request with JSON payload and receive serialized response")
+        fun `should execute POST request with JSON payload and receive serialized response`() {
             testApplication {
                 // Given
                 application {
@@ -114,5 +118,6 @@ class ClientTest {
                 assertTrue(postBody.contains(""""id":42"""))
                 assertTrue(postBody.contains(""""name":"Client Input Received""""))
             }
+        }
     }
 }

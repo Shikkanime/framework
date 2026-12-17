@@ -11,7 +11,6 @@ import io.ktor.http.content.OutgoingContent
  * instead of the payload.
  *
  * @property etag validator of the payload the client already holds, when the caller publishes one.
- * @see fr.shikkanime.ktor.ResponseEntity.notModified
  */
 class NotModifiedContent(
     private val etag: String? = null

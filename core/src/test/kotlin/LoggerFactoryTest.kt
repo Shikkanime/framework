@@ -11,7 +11,8 @@ import java.util.logging.LogRecord
 
 private class LoggerHolder {
     val logger = LoggerFactory.getLogger()
-    fun loggerName(): String = logger.name
+    fun loggerName(): String =
+        logger.name
 }
 
 private class CachedLoggerHolder {
@@ -35,6 +36,7 @@ class LoggerFactoryTest {
     @DisplayName("tests for LoggerFactory instance management")
     inner class LoggerRetrievalTests {
         @Test
+        @DisplayName("should return same logger instance for given class")
         fun `should return same logger instance for given class`() {
             // Given
             val clazz = LoggerFactoryTest::class.java
@@ -50,6 +52,7 @@ class LoggerFactoryTest {
 
         @ParameterizedTest
         @ValueSource(strings = ["custom.logger.one", "custom.logger.two", "service.user"])
+        @DisplayName("should return same logger instance for given parameterized logger names")
         fun `should return same logger instance for given parameterized logger names`(loggerName: String) {
             // Given / When
             val logger1 = LoggerFactory.getLogger(loggerName)
@@ -65,6 +68,7 @@ class LoggerFactoryTest {
     @DisplayName("tests for LoggerFactory caller-class retrieval")
     inner class CallerClassRetrievalTests {
         @Test
+        @DisplayName("should name the logger after the calling class when called without arguments")
         fun `should name the logger after the calling class when called without arguments`() {
             // Given
             val holder = LoggerHolder()
@@ -77,6 +81,7 @@ class LoggerFactoryTest {
         }
 
         @Test
+        @DisplayName("should return the same cached logger instance for repeated no-argument calls")
         fun `should return the same cached logger instance for repeated no-argument calls`() {
             // Given
             val holder = CachedLoggerHolder()
@@ -87,6 +92,7 @@ class LoggerFactoryTest {
         }
 
         @Test
+        @DisplayName("should name the logger after the enclosing class when called from a companion object")
         fun `should name the logger after the enclosing class when called from a companion object`() {
             // Given / When
             val logger = CompanionLoggerHolder.logger
@@ -96,6 +102,7 @@ class LoggerFactoryTest {
         }
 
         @Test
+        @DisplayName("should name the logger after the object class when called from an object declaration")
         fun `should name the logger after the object class when called from an object declaration`() {
             // Given / When
             val logger = ObjectLoggerHolder.logger
@@ -105,6 +112,7 @@ class LoggerFactoryTest {
         }
 
         @Test
+        @DisplayName("should return a logger equivalent to the explicit class variant for the calling class")
         fun `should return a logger equivalent to the explicit class variant for the calling class`() {
             // Given / When
             val inferred = LoggerHolder().logger
@@ -119,12 +127,14 @@ class LoggerFactoryTest {
     @DisplayName("tests for LogFormatter formatting")
     inner class LogFormatterTests {
         @Test
+        @DisplayName("should format log record cleanly with date level logger name and message")
         fun `should format log record cleanly with date level logger name and message`() {
             // Given
             val formatter = LoggerFactory.LogFormatter()
-            val record = LogRecord(Level.INFO, "Test log message").apply {
-                loggerName = "test.logger"
-            }
+            val record = LogRecord(Level.INFO, "Test log message")
+                .apply {
+                    loggerName = "test.logger"
+                }
 
             // When
             val formattedOutput = formatter.format(record)
@@ -136,14 +146,16 @@ class LoggerFactoryTest {
         }
 
         @Test
+        @DisplayName("should append stack trace when record contains a throwable")
         fun `should append stack trace when record contains a throwable`() {
             // Given
             val formatter = LoggerFactory.LogFormatter()
             val exception = RuntimeException("Test exception error")
-            val record = LogRecord(Level.SEVERE, "Failed operation").apply {
-                loggerName = "test.logger"
-                thrown = exception
-            }
+            val record = LogRecord(Level.SEVERE, "Failed operation")
+                .apply {
+                    loggerName = "test.logger"
+                    thrown = exception
+                }
 
             // When
             val formattedOutput = formatter.format(record)

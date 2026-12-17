@@ -32,7 +32,8 @@ class PaginationTest {
                 page = 2,
                 size = 2,
                 totalElements = 5
-            ).toDto { it }
+            )
+                .toDto { it }
     }
 
     @Suppress("unused") // Controller methods are bound reflectively by ControllerBinder.
@@ -55,7 +56,7 @@ class PaginationTest {
     inner class ControllerPageTests {
         @Test
         @DisplayName("should serialize the elements and the pagination bounds")
-        fun `should serialize the elements and the pagination bounds`() =
+        fun `should serialize the elements and the pagination bounds`() {
             testApplication {
                 // Given
                 registerController()
@@ -71,6 +72,7 @@ class PaginationTest {
                     response.bodyAsText()
                 )
             }
+        }
     }
 
     @Nested
@@ -83,7 +85,7 @@ class PaginationTest {
             val page = Page(data = listOf(1, 2, 3), page = 2, size = 3, totalElements = 8)
 
             // When
-            val dto = page.toDto { it.toString() }
+            val dto = page.toDto(Int::toString)
 
             // Then
             assertEquals(listOf("1", "2", "3"), dto.data)
@@ -106,7 +108,8 @@ class PaginationTest {
         }
 
         @Test
-        fun `should bind the page and size query parameters`() =
+        @DisplayName("should bind the page and size query parameters")
+        fun `should bind the page and size query parameters`() {
             testApplication {
                 // Given / When
                 registerPagedQueryController()
@@ -116,9 +119,11 @@ class PaginationTest {
                 assertEquals(HttpStatusCode.OK, response.status)
                 assertEquals("3/50", response.bodyAsText())
             }
+        }
 
         @Test
-        fun `should keep the defaults when the parameters are absent`() =
+        @DisplayName("should keep the defaults when the parameters are absent")
+        fun `should keep the defaults when the parameters are absent`() {
             testApplication {
                 // Given / When
                 registerPagedQueryController()
@@ -128,9 +133,11 @@ class PaginationTest {
                 assertEquals(HttpStatusCode.OK, response.status)
                 assertEquals("1/20", response.bodyAsText())
             }
+        }
 
         @Test
-        fun `should refuse a page below one`() =
+        @DisplayName("should refuse a page below one")
+        fun `should refuse a page below one`() {
             testApplication {
                 // Given / When
                 registerPagedQueryController()
@@ -139,9 +146,11 @@ class PaginationTest {
                 // Then
                 assertEquals(HttpStatusCode.BadRequest, response.status)
             }
+        }
 
         @Test
-        fun `should refuse a size above the maximum`() =
+        @DisplayName("should refuse a size above the maximum")
+        fun `should refuse a size above the maximum`() {
             testApplication {
                 // Given / When
                 registerPagedQueryController()
@@ -150,5 +159,6 @@ class PaginationTest {
                 // Then
                 assertEquals(HttpStatusCode.BadRequest, response.status)
             }
+        }
     }
 }

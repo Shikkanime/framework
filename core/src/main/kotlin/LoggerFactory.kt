@@ -51,7 +51,9 @@ class LoggerFactory {
 
             // %d{YYYY-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n
             // Use this format for logback
-            return "${ZonedDateTime.now().format(dateTimeFormatter)} ${record?.level?.localizedName} ${record?.loggerName} - $message$throwable"
+            val timestamp = ZonedDateTime.now()
+                .format(dateTimeFormatter)
+            return "$timestamp ${record?.level?.localizedName} ${record?.loggerName} - $message$throwable"
         }
     }
 
@@ -125,7 +127,7 @@ class LoggerFactory {
          * @return The logger associated with the provided class.
          */
         fun getLogger(clazz: Class<*>): Logger =
-            map.computeIfAbsent(clazz.name) { buildLogger(it) }
+            map.computeIfAbsent(clazz.name, ::buildLogger)
 
         /**
          * Retrieves a logger instance associated with the given name. If a logger is not already
@@ -135,6 +137,6 @@ class LoggerFactory {
          * @return The logger instance associated with the provided name.
          */
         fun getLogger(name: String): Logger =
-            map.computeIfAbsent(name) { buildLogger(it) }
+            map.computeIfAbsent(name, ::buildLogger)
     }
 }

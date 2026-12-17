@@ -1,13 +1,13 @@
 package fr.shikkanime.exposed
 
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.crypt.Argon2Hasher
 import org.jetbrains.exposed.v1.crypt.BCryptHasher
 import org.jetbrains.exposed.v1.crypt.Hasher
 import org.jetbrains.exposed.v1.crypt.Pbkdf2Hasher
 import org.jetbrains.exposed.v1.crypt.SCryptHasher
 import org.jetbrains.exposed.v1.crypt.hashed
-import org.jetbrains.exposed.v1.core.Table
-import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.SchemaUtils
 import org.jetbrains.exposed.v1.jdbc.insert
@@ -32,12 +32,42 @@ import java.util.UUID
 import java.util.stream.Stream
 
 class ExposedCryptIntegrationTest {
+    private class UserTable(hasher: Hasher) : Table("crypt_users_${System.nanoTime()}") {
+        val idColumn = integer("id")
+            .autoIncrement()
+        val password = text("password")
+            .hashed(hasher)
+
+        override val primaryKey = PrimaryKey(idColumn)
+    }
+
+    private class NullableUserTable(hasher: Hasher) : Table("crypt_nullable_users_${System.nanoTime()}") {
+        val idColumn = integer("id")
+            .autoIncrement()
+        val password = text("password")
+            .nullable()
+            .hashed(hasher)
+
+        override val primaryKey = PrimaryKey(idColumn)
+    }
+
+    companion object {
+        private const val PLAINTEXT = "s3cret"
+        private const val WRONG_PASSWORD = "wrong-password"
+        private const val OLD_PASSWORD = "old-password"
+        private const val NEW_PASSWORD = "new-password"
+    }
+
     private lateinit var jdbcUrl: String
     private lateinit var database: Database
 
     @BeforeEach
     fun setUp() {
-        val databaseName = "crypt_${UUID.randomUUID().toString().replace("-", "")}"
+        val databaseName = "crypt_${
+            UUID.randomUUID()
+                .toString()
+                .replace("-", "")
+        }"
         jdbcUrl = "jdbc:h2:mem:$databaseName;DB_CLOSE_DELAY=-1"
         database = Database.connect(jdbcUrl, driver = "org.h2.Driver")
     }
@@ -48,41 +78,36 @@ class ExposedCryptIntegrationTest {
     }
 
     private fun rawValue(tableName: String, id: Int): String? =
-        DriverManager.getConnection(jdbcUrl).use { connection ->
-            connection.createStatement().use { statement ->
-                statement.executeQuery("SELECT password FROM $tableName WHERE id = $id").use { result ->
-                    if (result.next()) result.getString("password") else null
-                }
+        DriverManager.getConnection(jdbcUrl)
+            .use { connection ->
+                connection.createStatement()
+                    .use { statement ->
+                        statement.executeQuery("SELECT password FROM $tableName WHERE id = $id")
+                            .use { result ->
+                                if (result.next())
+                                    result.getString("password")
+                                else
+                                    null
+                            }
+                    }
             }
-        }
-
-    private class UserTable(hasher: Hasher) : Table("crypt_users_${System.nanoTime()}") {
-        val idColumn = integer("id").autoIncrement()
-        val password = text("password").hashed(hasher)
-
-        override val primaryKey = PrimaryKey(idColumn)
-    }
-
-    private class NullableUserTable(hasher: Hasher) : Table("crypt_nullable_users_${System.nanoTime()}") {
-        val idColumn = integer("id").autoIncrement()
-        val password = text("password").nullable().hashed(hasher)
-
-        override val primaryKey = PrimaryKey(idColumn)
-    }
 
     @Nested
     @TestInstance(TestInstance.Lifecycle.PER_CLASS)
     @DisplayName("tests for hashed password columns")
     inner class HashedColumnTests {
-
-        private fun hashers(): Stream<Hasher> = Stream.of(
-            BCryptHasher(),
-            Argon2Hasher(),
-            Pbkdf2Hasher(),
-            SCryptHasher(),
-        )
+        // Referenced reflectively by JUnit's @MethodSource("hashers").
+        @Suppress("unused")
+        private fun hashers(): Stream<Hasher> =
+            Stream.of(
+                BCryptHasher(),
+                Argon2Hasher(),
+                Pbkdf2Hasher(),
+                SCryptHasher(),
+            )
 
         @Test
+        @DisplayName("should hash on insert and never store the plaintext password")
         fun `should hash on insert and never store the plaintext password`() {
             // Given
             val hasher = BCryptHasher()
@@ -97,7 +122,8 @@ class ExposedCryptIntegrationTest {
 
             // When
             val stored = transaction(database) {
-                table.selectAll().single()[table.password]
+                table.selectAll()
+                    .single()[table.password]
             }
 
             // Then
@@ -110,6 +136,7 @@ class ExposedCryptIntegrationTest {
 
         @ParameterizedTest
         @MethodSource("hashers")
+        @DisplayName("should hash and match the plaintext for every supported hasher")
         fun `should hash and match the plaintext for every supported hasher`(hasher: Hasher) {
             // Given
             val table = UserTable(hasher)
@@ -123,7 +150,8 @@ class ExposedCryptIntegrationTest {
 
             // When
             val stored = transaction(database) {
-                table.selectAll().single()[table.password]
+                table.selectAll()
+                    .single()[table.password]
             }
 
             // Then
@@ -134,6 +162,7 @@ class ExposedCryptIntegrationTest {
         }
 
         @Test
+        @DisplayName("should keep null for a nullable hashed column")
         fun `should keep null for a nullable hashed column`() {
             // Given
             val hasher = BCryptHasher()
@@ -148,7 +177,8 @@ class ExposedCryptIntegrationTest {
 
             // When
             val stored = transaction(database) {
-                table.selectAll().single()[table.password]
+                table.selectAll()
+                    .single()[table.password]
             }
 
             // Then
@@ -158,6 +188,7 @@ class ExposedCryptIntegrationTest {
         }
 
         @Test
+        @DisplayName("should stop matching the old password after an update")
         fun `should stop matching the old password after an update`() {
             // Given
             val hasher = BCryptHasher()
@@ -177,7 +208,8 @@ class ExposedCryptIntegrationTest {
                 }
             }
             val stored = transaction(database) {
-                table.selectAll().single()[table.password]
+                table.selectAll()
+                    .single()[table.password]
             }
 
             // Then
@@ -187,12 +219,5 @@ class ExposedCryptIntegrationTest {
             assertNotEquals(OLD_PASSWORD, raw)
             assertNotEquals(NEW_PASSWORD, raw)
         }
-    }
-
-    companion object {
-        private const val PLAINTEXT = "s3cret"
-        private const val WRONG_PASSWORD = "wrong-password"
-        private const val OLD_PASSWORD = "old-password"
-        private const val NEW_PASSWORD = "new-password"
     }
 }

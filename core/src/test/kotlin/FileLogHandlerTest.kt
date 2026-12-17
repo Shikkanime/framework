@@ -20,6 +20,24 @@ import java.util.logging.Level
 import java.util.logging.LogRecord
 
 class FileLogHandlerTest {
+    private class MutableClock(
+        private var now: Instant,
+        private val zone: ZoneId,
+    ) : Clock() {
+
+        fun advanceTo(instant: Instant) {
+            now = instant
+        }
+
+        override fun instant(): Instant =
+            now
+
+        override fun getZone(): ZoneId =
+            zone
+
+        override fun withZone(zone: ZoneId): Clock =
+            MutableClock(now, zone)
+    }
 
     @TempDir
     lateinit var logDir: Path
@@ -29,6 +47,7 @@ class FileLogHandlerTest {
     inner class FormatTests {
 
         @Test
+        @DisplayName("should write formatted records with no blank line between them")
         fun `should write formatted records with no blank line between them`() {
             // Given
             val handler = newHandler(clockAt("2026-08-10T10:00:00Z"))
@@ -46,15 +65,20 @@ class FileLogHandlerTest {
         }
 
         @Test
+        @DisplayName("should record full stack trace when a throwable is attached")
         fun `should record full stack trace when a throwable is attached`() {
             // Given
             val handler = newHandler(clockAt("2026-08-10T10:00:00Z"))
-            val exception = RuntimeException("boom").apply {
-                stackTrace = arrayOf(StackTraceElement("fr.shikkanime.core.Svc", "run", "Svc.kt", 12))
-            }
+            val exception = RuntimeException("boom")
+                .apply {
+                    stackTrace = arrayOf(StackTraceElement("fr.shikkanime.core.Svc", "run", "Svc.kt", 12))
+                }
 
             // When
-            handler.publish(LogRecord(Level.SEVERE, "failed").apply { loggerName = "svc"; thrown = exception })
+            handler.publish(
+                LogRecord(Level.SEVERE, "failed")
+                    .apply { loggerName = "svc"; thrown = exception }
+            )
             handler.flush()
 
             // Then
@@ -70,6 +94,7 @@ class FileLogHandlerTest {
     inner class RotationTests {
 
         @Test
+        @DisplayName("should rotate to a new file when the size limit is reached")
         fun `should rotate to a new file when the size limit is reached`() {
             // Given a tiny limit to force rotation
             val handler = newHandler(clockAt("2026-08-10T10:00:00Z"), maxFileBytes = 120L)
@@ -82,16 +107,22 @@ class FileLogHandlerTest {
             val files = filesIn(logDir)
             assertTrue(files.contains("2026-08-10.log"))
             assertTrue(files.any { it == "2026-08-10.1.log" || it == "2026-08-10.2.log" })
-            val totalLines = Files.list(logDir).use { stream ->
-                stream.filter { it.fileName.toString().startsWith("2026-08-10") }
-                    .map { Files.readAllLines(it).size }
-                    .toList()
-                    .sum()
-            }
+            val totalLines = Files.list(logDir)
+                .use { stream ->
+                    stream.filter {
+                        it.fileName
+                            .toString()
+                            .startsWith("2026-08-10")
+                    }
+                        .map { Files.readAllLines(it).size }
+                        .toList()
+                        .sum()
+                }
             assertEquals(30, totalLines)
         }
 
         @Test
+        @DisplayName("should roll to a new day file when the date changes mid-run")
         fun `should roll to a new day file when the date changes mid-run`() {
             // Given
             val clock = MutableClock(Instant.parse("2026-08-10T23:59:00Z"), ZoneOffset.UTC)
@@ -106,7 +137,10 @@ class FileLogHandlerTest {
             // Then
             assertTrue(Files.exists(logDir.resolve("2026-08-10.log")))
             assertTrue(Files.exists(logDir.resolve("2026-08-11.log")))
-            assertTrue(Files.readString(logDir.resolve("2026-08-11.log")).contains("day-2"))
+            assertTrue(
+                Files.readString(logDir.resolve("2026-08-11.log"))
+                    .contains("day-2")
+            )
         }
     }
 
@@ -115,6 +149,7 @@ class FileLogHandlerTest {
     inner class RestartTests {
 
         @Test
+        @DisplayName("should append to existing day file after a writer restart")
         fun `should append to existing day file after a writer restart`() {
             // Given
             val clock = clockAt("2026-08-10T10:00:00Z")
@@ -139,17 +174,25 @@ class FileLogHandlerTest {
     inner class RetentionTests {
 
         @Test
+        @DisplayName("should delete files older than retention and keep recent ones")
         fun `should delete files older than retention and keep recent ones`() {
             // Given
             val clock = clockAt("2026-08-10T10:00:00Z")
             val old = logDir.resolve("2026-08-05.log")
             Files.writeString(old, "old")
-            Files.setLastModifiedTime(old, FileTime.fromMillis(clock.millis() - Duration.ofDays(4).toMillis()))
+            Files.setLastModifiedTime(
+                old,
+                FileTime.fromMillis(
+                    clock.millis() - Duration.ofDays(4)
+                        .toMillis()
+                )
+            )
             val recent = logDir.resolve("2026-08-09.log")
             Files.writeString(recent, "recent")
 
             // When
-            newHandler(clock, retention = Duration.ofHours(72)).publish(record(Level.INFO, "x", "svc"))
+            newHandler(clock, retention = Duration.ofHours(72))
+                .publish(record(Level.INFO, "x", "svc"))
 
             // Then
             assertFalse(Files.exists(old))
@@ -162,6 +205,7 @@ class FileLogHandlerTest {
     inner class RobustnessTests {
 
         @Test
+        @DisplayName("should write a single record even if larger than the size limit")
         fun `should write a single record even if larger than the size limit`() {
             // Given
             val handler = newHandler(clockAt("2026-08-10T10:00:00Z"), maxFileBytes = 50L)
@@ -172,15 +216,23 @@ class FileLogHandlerTest {
             handler.flush()
 
             // Then
-            assertTrue(Files.readString(logDir.resolve("2026-08-10.log")).contains(message))
+            assertTrue(
+                Files.readString(logDir.resolve("2026-08-10.log"))
+                    .contains(message)
+            )
         }
 
         @Test
+        @DisplayName("should not throw and degrade when the log directory cannot be created")
         fun `should not throw and degrade when the log directory cannot be created`() {
             // Given: the configured dir is an existing file, so createDirectories fails reliably.
             val blocked = logDir.resolve("blocked")
             Files.writeString(blocked, "I am a file")
-            val handler = FileLogHandler(LogFileWriter(configuredLogDirectory = blocked, clock = clockAt("2026-08-10T10:00:00Z")))
+            val writer = LogFileWriter(
+                configuredLogDirectory = blocked,
+                clock = clockAt("2026-08-10T10:00:00Z")
+            )
+            val handler = FileLogHandler(writer)
 
             // When
             assertDoesNotThrow { handler.publish(record(Level.INFO, "x", "svc")) }
@@ -198,27 +250,16 @@ class FileLogHandlerTest {
         FileLogHandler(LogFileWriter(logDir, maxFileBytes, retention, clock))
 
     private fun record(level: Level, message: String, loggerName: String): LogRecord =
-        LogRecord(level, message).apply { this.loggerName = loggerName }
+        LogRecord(level, message)
+            .apply { this.loggerName = loggerName }
 
     private fun clockAt(iso: String): Clock =
         MutableClock(Instant.parse(iso), ZoneOffset.UTC)
 
     private fun filesIn(dir: Path): List<String> =
-        Files.list(dir).use { it.map { path -> path.fileName.toString() }.toList() }
-
-    private class MutableClock(
-        private var now: Instant,
-        private val zone: ZoneId,
-    ) : Clock() {
-
-        fun advanceTo(instant: Instant) {
-            now = instant
-        }
-
-        override fun instant(): Instant = now
-
-        override fun getZone(): ZoneId = zone
-
-        override fun withZone(zone: ZoneId): Clock = MutableClock(now, zone)
-    }
+        Files.list(dir)
+            .use {
+                it.map { path -> path.fileName.toString() }
+                    .toList()
+            }
 }

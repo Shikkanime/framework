@@ -26,7 +26,8 @@ class SingleFlight {
         inFlight[key]?.let { return it.await() as T }
         val deferred = CompletableDeferred<Any?>()
         val winner = inFlight.putIfAbsent(key, deferred)
-        if (winner != null) return winner.await() as T
+        if (winner != null)
+            return winner.await() as T
 
         return try {
             val result = block()

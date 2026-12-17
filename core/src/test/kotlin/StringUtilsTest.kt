@@ -16,6 +16,7 @@ class StringUtilsTest {
     @DisplayName("tests for generateRandomString")
     inner class GenerateRandomStringTests {
         @Test
+        @DisplayName("should generate string with requested length using the complete alphabet by default")
         fun `should generate string with requested length using the complete alphabet by default`() {
             // Given / When
             val result = StringUtils.generateRandomString(LENGTH)
@@ -30,6 +31,7 @@ class StringUtilsTest {
         }
 
         @Test
+        @DisplayName("should generate only alphanumeric characters when special characters are excluded")
         fun `should generate only alphanumeric characters when special characters are excluded`() {
             // Given / When
             val result = StringUtils.generateRandomString(LENGTH, includeSpecial = false)
@@ -42,6 +44,7 @@ class StringUtilsTest {
         }
 
         @Test
+        @DisplayName("should include every required character type")
         fun `should include every required character type`() {
             // Given / When
             val result = StringUtils.generateRandomString(
@@ -62,6 +65,7 @@ class StringUtilsTest {
         }
 
         @Test
+        @DisplayName("should generate one character of every required type at minimum valid length")
         fun `should generate one character of every required type at minimum valid length`() {
             // Given / When
             val result = StringUtils.generateRandomString(
@@ -83,6 +87,7 @@ class StringUtilsTest {
         }
 
         @Test
+        @DisplayName("should reject special character requirement when special characters are excluded")
         fun `should reject special character requirement when special characters are excluded`() {
             // Given / When
             val exception = assertThrows(IllegalArgumentException::class.java) {
@@ -102,6 +107,7 @@ class StringUtilsTest {
 
         @ParameterizedTest
         @ValueSource(ints = [-1, 0])
+        @DisplayName("should reject non-positive lengths")
         fun `should reject non-positive lengths`(length: Int) {
             // Given / When
             val exception = assertThrows(IllegalArgumentException::class.java) {
@@ -113,6 +119,7 @@ class StringUtilsTest {
         }
 
         @Test
+        @DisplayName("should reject length smaller than number of required character types")
         fun `should reject length smaller than number of required character types`() {
             // Given / When
             val exception = assertThrows(IllegalArgumentException::class.java) {
@@ -125,7 +132,10 @@ class StringUtilsTest {
             }
 
             // Then
-            assertEquals("Length must be greater than or equal to the number of required character types", exception.message)
+            assertEquals(
+                "Length must be greater than or equal to the number of required character types",
+                exception.message
+            )
         }
     }
 }

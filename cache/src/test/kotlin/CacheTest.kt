@@ -1,6 +1,8 @@
 package fr.shikkanime.cache
 
-import io.mockk.*
+import fr.shikkanime.cache.builders.ValkeyWrapperMockKBuilder
+import io.mockk.coEvery
+import io.mockk.coVerify
 import kotlinx.serialization.Serializable
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -20,10 +22,12 @@ class CacheTest {
     inner class CacheRetrievalTests {
 
         @Test
+        @DisplayName("should return item from L1 cache without calling Valkey or loader")
         suspend fun `should return item from L1 cache without calling Valkey or loader`() {
             // Given
             val l1Cache = L1Cache()
-            val valkeyWrapper = mockk<ValkeyWrapper>()
+            val valkeyWrapper = ValkeyWrapperMockKBuilder()
+                .build()
             val codec = BinaryCodec()
             val cache = Cache(l1 = l1Cache, valkeyWrapper = valkeyWrapper, codec = codec)
 
@@ -51,10 +55,12 @@ class CacheTest {
         }
 
         @Test
+        @DisplayName("should return item from Valkey L2 cache when L1 misses and update L1")
         suspend fun `should return item from Valkey L2 cache when L1 misses and update L1`() {
             // Given
             val l1Cache = L1Cache()
-            val valkeyWrapper = mockk<ValkeyWrapper>()
+            val valkeyWrapper = ValkeyWrapperMockKBuilder()
+                .build()
             val codec = BinaryCodec()
             val cache = Cache(l1 = l1Cache, valkeyWrapper = valkeyWrapper, codec = codec)
 
@@ -83,10 +89,12 @@ class CacheTest {
         }
 
         @Test
+        @DisplayName("should execute loader and store result in L1 and L2 when both caches miss")
         suspend fun `should execute loader and store result in L1 and L2 when both caches miss`() {
             // Given
             val l1Cache = L1Cache()
-            val valkeyWrapper = mockk<ValkeyWrapper>(relaxed = true)
+            val valkeyWrapper = ValkeyWrapperMockKBuilder { relaxed = true }
+                .build()
             val codec = BinaryCodec()
             val cache = Cache(l1 = l1Cache, valkeyWrapper = valkeyWrapper, codec = codec)
 
@@ -118,10 +126,12 @@ class CacheTest {
     inner class InvalidationTests {
 
         @Test
+        @DisplayName("should increment bucket version in Valkey and purge L1 version key upon invalidation")
         suspend fun `should increment bucket version in Valkey and purge L1 version key upon invalidation`() {
             // Given
             val l1Cache = L1Cache()
-            val valkeyWrapper = mockk<ValkeyWrapper>(relaxed = true)
+            val valkeyWrapper = ValkeyWrapperMockKBuilder { relaxed = true }
+                .build()
             val cache = Cache(l1 = l1Cache, valkeyWrapper = valkeyWrapper)
 
             val bucket = "animes"
@@ -138,10 +148,12 @@ class CacheTest {
         }
 
         @Test
+        @DisplayName("should use updated bucket version after invalidation")
         suspend fun `should use updated bucket version after invalidation`() {
             // Given
             val l1Cache = L1Cache()
-            val valkeyWrapper = mockk<ValkeyWrapper>(relaxed = true)
+            val valkeyWrapper = ValkeyWrapperMockKBuilder { relaxed = true }
+                .build()
             val codec = BinaryCodec()
             val cache = Cache(l1 = l1Cache, valkeyWrapper = valkeyWrapper, codec = codec)
 

@@ -9,5 +9,6 @@ dependencies {
     implementation(libs.valkeyGlide)
     implementation(libs.kotlinxCoroutinesCore)
     testImplementation(kotlin("test"))
+    testImplementation(testFixtures(project(":core")))
     testImplementation(libs.bundles.testEcosystem)
 }

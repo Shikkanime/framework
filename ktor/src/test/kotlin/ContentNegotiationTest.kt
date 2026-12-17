@@ -55,6 +55,7 @@ class ContentNegotiationTest {
     inner class JsonConfigurationTests {
 
         @Test
+        @DisplayName("should encode defaults by including default property values")
         fun `should encode defaults by including default property values`() {
             // Given
             val payload = SamplePayload(id = 1, title = "Test")
@@ -67,6 +68,7 @@ class ContentNegotiationTest {
         }
 
         @Test
+        @DisplayName("should omit explicit nulls when encoding")
         fun `should omit explicit nulls when encoding`() {
             // Given
             val payload = SamplePayload(id = 1, title = "Test", nullableField = null)
@@ -79,6 +81,7 @@ class ContentNegotiationTest {
         }
 
         @Test
+        @DisplayName("should ignore unknown keys when deserializing json")
         fun `should ignore unknown keys when deserializing json`() {
             // Given
             val jsonWithExtraKey = """{"id":1,"title":"Test","unknownKey":"ignoreMe"}"""
@@ -93,6 +96,7 @@ class ContentNegotiationTest {
         }
 
         @Test
+        @DisplayName("should be lenient when parsing json")
         fun `should be lenient when parsing json`() {
             // Given
             val lenientJson = """{id:1,title:"Test"}"""
@@ -111,6 +115,7 @@ class ContentNegotiationTest {
     inner class ProtoBufConfigurationTests {
 
         @Test
+        @DisplayName("should encode and decode defaults correctly")
         fun `should encode and decode defaults correctly`() {
             // Given
             val payload = ProtoPayload(id = 42, title = "Protobuf")
@@ -131,6 +136,7 @@ class ContentNegotiationTest {
     inner class CborConfigurationTests {
 
         @Test
+        @DisplayName("should encode and decode defaults correctly")
         fun `should encode and decode defaults correctly`() {
             // Given
             val payload = SamplePayload(id = 100, title = "CBOR")
@@ -146,6 +152,7 @@ class ContentNegotiationTest {
         }
 
         @Test
+        @DisplayName("should ignore unknown keys in CBOR format")
         fun `should ignore unknown keys in CBOR format`() {
             // Given
             val extendedBytes = defaultCbor.encodeToByteArray(ExtendedPayload(1, "CBOR Extra", "extra"))
@@ -159,6 +166,7 @@ class ContentNegotiationTest {
         }
 
         @Test
+        @DisplayName("should encode the top-level map with a definite length")
         fun `should encode the top-level map with a definite length`() {
             // Given
             val payload = SamplePayload(id = 1, title = "CBOR")
@@ -176,7 +184,8 @@ class ContentNegotiationTest {
     inner class ServerClientIntegrationTests {
 
         @Test
-        fun `should exchange JSON body with unknown keys successfully on server`() =
+        @DisplayName("should exchange JSON body with unknown keys successfully on server")
+        fun `should exchange JSON body with unknown keys successfully on server`() {
             testApplication {
                 // Given
                 application {
@@ -199,8 +208,10 @@ class ContentNegotiationTest {
                 assertTrue(bodyText.contains(""""title":"Incoming""""))
                 assertTrue(bodyText.contains(""""active":true"""))
             }
+        }
 
         @Test
+        @DisplayName("should create http client with default configurations")
         fun `should create http client with default configurations`() {
             // Given / When
             val httpClient = createHttpClient()

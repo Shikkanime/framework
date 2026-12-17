@@ -1,8 +1,8 @@
 package fr.shikkanime.ktor
 
-import fr.shikkanime.validator.NotBlank
 import fr.shikkanime.validator.Max
 import fr.shikkanime.validator.Min
+import fr.shikkanime.validator.NotBlank
 import fr.shikkanime.validator.exceptions.ObjectNotValidException
 import io.ktor.client.request.accept
 import io.ktor.client.request.get
@@ -100,7 +100,6 @@ class ControllerRegistrationTest {
             ResponseEntity.ok(book)
     }
 
-
     data class PagedQuery(
         @Min(1, "Page starts at 1") val page: Int = 1,
         @Max(20, "Size ends at 20") val size: Int = 20
@@ -115,13 +114,13 @@ class ControllerRegistrationTest {
             ResponseEntity.ok("${query.page}/${query.size}")
     }
 
-    /** Not annotated with [RestController]: must not be registered. */
+    // Not annotated with RestController: must not be registered.
     class PlainController {
         fun get(): ResponseEntity<String> =
             ResponseEntity.ok("nope")
     }
 
-    /** [RestController] with a method that has no mapping annotation: must not be bound. */
+    // RestController with a method that has no mapping annotation: must not be bound.
     @RestController("/api/extra")
     class ExtraController : IController {
         fun unannotated(): String =
@@ -143,7 +142,8 @@ class ControllerRegistrationTest {
     inner class RegistrationTests {
 
         @Test
-        fun `should register every mapped endpoint of an annotated controller`() =
+        @DisplayName("should register every mapped endpoint of an annotated controller")
+        fun `should register every mapped endpoint of an annotated controller`() {
             testApplication {
                 // Given / When
                 registerControllers(listOf(BookController()))
@@ -156,9 +156,11 @@ class ControllerRegistrationTest {
                 assertEquals(HttpStatusCode.Conflict, client.get("/api/books/conflict").status)
                 assertEquals(HttpStatusCode.InternalServerError, client.get("/api/books/error").status)
             }
+        }
 
         @Test
-        fun `should not register a class without rest controller annotation`() =
+        @DisplayName("should not register a class without rest controller annotation")
+        fun `should not register a class without rest controller annotation`() {
             testApplication {
                 // Given / When
                 registerControllers(listOf(PlainController()))
@@ -166,9 +168,11 @@ class ControllerRegistrationTest {
                 // Then
                 assertEquals(HttpStatusCode.NotFound, client.get("/plain").status)
             }
+        }
 
         @Test
-        fun `should not bind a method without a mapping annotation`() =
+        @DisplayName("should not bind a method without a mapping annotation")
+        fun `should not bind a method without a mapping annotation`() {
             testApplication {
                 // Given / When
                 registerControllers(listOf(ExtraController()))
@@ -176,6 +180,7 @@ class ControllerRegistrationTest {
                 // Then
                 assertEquals(HttpStatusCode.NotFound, client.get("/api/extra/unannotated").status)
             }
+        }
     }
 
     @Nested
@@ -183,7 +188,8 @@ class ControllerRegistrationTest {
     inner class ResponseTests {
 
         @Test
-        fun `should serialize ok response with HTTP 200 and a JSON body`() =
+        @DisplayName("should serialize ok response with HTTP 200 and a JSON body")
+        fun `should serialize ok response with HTTP 200 and a JSON body`() {
             testApplication {
                 // Given / When
                 registerControllers(listOf(BookController()))
@@ -194,9 +200,11 @@ class ControllerRegistrationTest {
                 assertEquals("application/json", response.contentTypeValue())
                 assertEquals("""{"id":1,"title":"Dune"}""", response.bodyAsText())
             }
+        }
 
         @Test
-        fun `should serialize a directly returned entity with HTTP 200 and a JSON body`() =
+        @DisplayName("should serialize a directly returned entity with HTTP 200 and a JSON body")
+        fun `should serialize a directly returned entity with HTTP 200 and a JSON body`() {
             testApplication {
                 // Given / When
                 registerControllers(listOf(BookController()))
@@ -207,9 +215,11 @@ class ControllerRegistrationTest {
                 assertEquals("application/json", response.contentTypeValue())
                 assertEquals("""{"id":1,"title":"Dune"}""", response.bodyAsText())
             }
+        }
 
         @Test
-        fun `should return created response with HTTP 201`() =
+        @DisplayName("should return created response with HTTP 201")
+        fun `should return created response with HTTP 201`() {
             testApplication {
                 // Given / When
                 registerControllers(listOf(BookController()))
@@ -219,9 +229,11 @@ class ControllerRegistrationTest {
                 assertEquals(HttpStatusCode.Created, response.status)
                 assertEquals("""{"id":2,"title":"Foundation"}""", response.bodyAsText())
             }
+        }
 
         @Test
-        fun `should return badRequest response with HTTP 400`() =
+        @DisplayName("should return badRequest response with HTTP 400")
+        fun `should return badRequest response with HTTP 400`() {
             testApplication {
                 // Given / When
                 registerControllers(listOf(BookController()))
@@ -231,9 +243,11 @@ class ControllerRegistrationTest {
                 assertEquals(HttpStatusCode.BadRequest, response.status)
                 assertEquals("Invalid input", response.bodyAsText())
             }
+        }
 
         @Test
-        fun `should return notFound response with HTTP 404`() =
+        @DisplayName("should return notFound response with HTTP 404")
+        fun `should return notFound response with HTTP 404`() {
             testApplication {
                 // Given / When
                 registerControllers(listOf(BookController()))
@@ -243,9 +257,11 @@ class ControllerRegistrationTest {
                 assertEquals(HttpStatusCode.NotFound, response.status)
                 assertEquals("Missing book", response.bodyAsText())
             }
+        }
 
         @Test
-        fun `should return conflict response with HTTP 409`() =
+        @DisplayName("should return conflict response with HTTP 409")
+        fun `should return conflict response with HTTP 409`() {
             testApplication {
                 // Given / When
                 registerControllers(listOf(BookController()))
@@ -255,9 +271,11 @@ class ControllerRegistrationTest {
                 assertEquals(HttpStatusCode.Conflict, response.status)
                 assertEquals("Book already exists", response.bodyAsText())
             }
+        }
 
         @Test
-        fun `should return internalServerError response with HTTP 500`() =
+        @DisplayName("should return internalServerError response with HTTP 500")
+        fun `should return internalServerError response with HTTP 500`() {
             testApplication {
                 // Given / When
                 registerControllers(listOf(BookController()))
@@ -267,9 +285,11 @@ class ControllerRegistrationTest {
                 assertEquals(HttpStatusCode.InternalServerError, response.status)
                 assertEquals("Unexpected", response.bodyAsText())
             }
+        }
 
         @Test
-        fun `should respond plain value with HTTP 200`() =
+        @DisplayName("should respond plain value with HTTP 200")
+        fun `should respond plain value with HTTP 200`() {
             testApplication {
                 // Given / When
                 registerControllers(listOf(BookController()))
@@ -279,9 +299,11 @@ class ControllerRegistrationTest {
                 assertEquals(HttpStatusCode.OK, response.status)
                 assertEquals("Hello World", response.bodyAsText())
             }
+        }
 
         @Test
-        fun `should return error message on unexpected exception with HTTP 500`() =
+        @DisplayName("should return error message on unexpected exception with HTTP 500")
+        fun `should return error message on unexpected exception with HTTP 500`() {
             testApplication {
                 // Given / When
                 registerControllers(listOf(BookController()))
@@ -289,11 +311,16 @@ class ControllerRegistrationTest {
 
                 // Then
                 assertEquals(HttpStatusCode.InternalServerError, response.status)
-                assertTrue(response.bodyAsText().contains("An unexpected error occurred"))
+                assertTrue(
+                    response.bodyAsText()
+                        .contains("An unexpected error occurred")
+                )
             }
+        }
 
         @Test
-        fun `should return error message on validation failure with HTTP 400`() =
+        @DisplayName("should return error message on validation failure with HTTP 400")
+        fun `should return error message on validation failure with HTTP 400`() {
             testApplication {
                 // Given / When
                 registerControllers(listOf(BookController()))
@@ -301,11 +328,16 @@ class ControllerRegistrationTest {
 
                 // Then
                 assertEquals(HttpStatusCode.BadRequest, response.status)
-                assertTrue(response.bodyAsText().contains("title must not be blank"))
+                assertTrue(
+                    response.bodyAsText()
+                        .contains("title must not be blank")
+                )
             }
+        }
 
         @Test
-        fun `should validate parameter with @Valid and return HTTP 400 when validation fails`() =
+        @DisplayName("should validate parameter with @Valid and return HTTP 400 when validation fails")
+        fun `should validate parameter with @Valid and return HTTP 400 when validation fails`() {
             testApplication {
                 // Given / When
                 registerControllers(listOf(BookController()))
@@ -316,8 +348,12 @@ class ControllerRegistrationTest {
 
                 // Then
                 assertEquals(HttpStatusCode.BadRequest, response.status)
-                assertTrue(response.bodyAsText().contains("This field cannot be blank"))
+                assertTrue(
+                    response.bodyAsText()
+                        .contains("This field cannot be blank")
+                )
             }
+        }
     }
 
     @Nested
@@ -325,7 +361,8 @@ class ControllerRegistrationTest {
     inner class ParameterAndMethodTests {
 
         @Test
-        fun `should bind a path parameter`() =
+        @DisplayName("should bind a path parameter")
+        fun `should bind a path parameter`() {
             testApplication {
                 // Given / When
                 registerControllers(listOf(BookController()))
@@ -335,9 +372,11 @@ class ControllerRegistrationTest {
                 assertEquals(HttpStatusCode.OK, response.status)
                 assertEquals("""{"id":42,"title":"Dune"}""", response.bodyAsText())
             }
+        }
 
         @Test
-        fun `should bind query parameters`() =
+        @DisplayName("should bind query parameters")
+        fun `should bind query parameters`() {
             testApplication {
                 // Given / When
                 registerControllers(listOf(BookController()))
@@ -350,9 +389,11 @@ class ControllerRegistrationTest {
                     response.bodyAsText()
                 )
             }
+        }
 
         @Test
-        fun `should create resource with POST and a JSON body`() =
+        @DisplayName("should create resource with POST and a JSON body")
+        fun `should create resource with POST and a JSON body`() {
             testApplication {
                 // Given / When
                 registerControllers(listOf(BookController()))
@@ -365,9 +406,11 @@ class ControllerRegistrationTest {
                 assertEquals(HttpStatusCode.Created, response.status)
                 assertEquals("""{"id":5,"title":"The Martian"}""", response.bodyAsText())
             }
+        }
 
         @Test
-        fun `should update resource with PATCH and a JSON body`() =
+        @DisplayName("should update resource with PATCH and a JSON body")
+        fun `should update resource with PATCH and a JSON body`() {
             testApplication {
                 // Given / When
                 registerControllers(listOf(BookController()))
@@ -380,6 +423,7 @@ class ControllerRegistrationTest {
                 assertEquals(HttpStatusCode.OK, response.status)
                 assertEquals("""{"id":7,"title":"Neuromancer"}""", response.bodyAsText())
             }
+        }
     }
 
     @Nested
@@ -387,7 +431,8 @@ class ControllerRegistrationTest {
     inner class ContentTypeTests {
 
         @Test
-        fun `should return entity as JSON when accepted`() =
+        @DisplayName("should return entity as JSON when accepted")
+        fun `should return entity as JSON when accepted`() {
             testApplication {
                 // Given / When
                 registerControllers(listOf(BookController()))
@@ -397,30 +442,47 @@ class ControllerRegistrationTest {
                 assertEquals("application/json", response.contentTypeValue())
                 assertEquals("""{"id":1,"title":"Dune"}""", response.bodyAsText())
             }
+        }
 
         @Test
-        fun `should return entity as protobuf when accepted`() =
+        @DisplayName("should return entity as protobuf when accepted")
+        fun `should return entity as protobuf when accepted`() {
             testApplication {
                 // Given / When
                 registerControllers(listOf(BookController()))
                 val response = client.get("/api/books/2") { accept(ContentType.Application.ProtoBuf) }
 
                 // Then
-                assertTrue(response.contentTypeValue()!!.startsWith("application/protobuf"))
-                assertTrue(response.bodyAsBytes().isNotEmpty())
+                assertTrue(
+                    response.contentTypeValue()!!
+                        .startsWith("application/protobuf")
+                )
+                assertTrue(
+                    response.bodyAsBytes()
+                        .isNotEmpty()
+                )
             }
+        }
 
         @Test
-        fun `should return entity as cbor when accepted`() =
+        @DisplayName("should return entity as cbor when accepted")
+        fun `should return entity as cbor when accepted`() {
             testApplication {
                 // Given / When
                 registerControllers(listOf(BookController()))
                 val response = client.get("/api/books/3") { accept(ContentType.parse("application/cbor")) }
 
                 // Then
-                assertTrue(response.contentTypeValue()!!.startsWith("application/cbor"))
-                assertTrue(response.bodyAsBytes().isNotEmpty())
+                assertTrue(
+                    response.contentTypeValue()!!
+                        .startsWith("application/cbor")
+                )
+                assertTrue(
+                    response.bodyAsBytes()
+                        .isNotEmpty()
+                )
             }
+        }
     }
 
     @Nested
@@ -428,7 +490,8 @@ class ControllerRegistrationTest {
     inner class ModelAttributeValidationTests {
 
         @Test
-        fun `should accept a model attribute within its bounds`() =
+        @DisplayName("should accept a model attribute within its bounds")
+        fun `should accept a model attribute within its bounds`() {
             testApplication {
                 // Given / When
                 registerControllers(listOf(PagedController()))
@@ -438,9 +501,11 @@ class ControllerRegistrationTest {
                 assertEquals(HttpStatusCode.OK, response.status)
                 assertEquals("2/20", response.bodyAsText())
             }
+        }
 
         @Test
-        fun `should return HTTP 400 when a model attribute breaks a range`() =
+        @DisplayName("should return HTTP 400 when a model attribute breaks a range")
+        fun `should return HTTP 400 when a model attribute breaks a range`() {
             testApplication {
                 // Given / When
                 registerControllers(listOf(PagedController()))
@@ -448,7 +513,11 @@ class ControllerRegistrationTest {
 
                 // Then
                 assertEquals(HttpStatusCode.BadRequest, response.status)
-                assertTrue(response.bodyAsText().contains("Page starts at 1"))
+                assertTrue(
+                    response.bodyAsText()
+                        .contains("Page starts at 1")
+                )
             }
+        }
     }
 }

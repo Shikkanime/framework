@@ -24,6 +24,8 @@ import kotlinx.serialization.modules.SerializersModule
  * configurations; responses above 256 bytes are gzip-compressed when the client accepts it. CORS
  * accepts requests from any host using Ktor's default HTTP methods. A `GET /health` route returning
  * `OK` is bound automatically so every consumer exposes the same UP endpoint.
+ *
+ * @param extraModules additional kotlinx serialization modules merged into JSON negotiation.
  */
 fun Application.configureDefaultModules(vararg extraModules: SerializersModule = emptyArray()) {
     install(ResponseSizeRecorder)

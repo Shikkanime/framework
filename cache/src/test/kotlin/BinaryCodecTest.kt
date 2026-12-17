@@ -19,6 +19,7 @@ class BinaryCodecTest {
     inner class EncodingDecodingTests {
 
         @Test
+        @DisplayName("should encode and decode serializable object correctly")
         fun `should encode and decode serializable object correctly`() {
             // Given
             val codec = BinaryCodec()
@@ -35,6 +36,7 @@ class BinaryCodecTest {
 
         @ParameterizedTest
         @ValueSource(strings = ["episodes", "anime_list", "user_session", ""])
+        @DisplayName("should encode and decode string values accurately")
         fun `should encode and decode string values accurately`(input: String) {
             // Given
             val codec = BinaryCodec()
@@ -55,6 +57,7 @@ class BinaryCodecTest {
 
         @ParameterizedTest
         @ValueSource(longs = [0L, 1L, 42L, 999999L, Long.MAX_VALUE])
+        @DisplayName("should encode and decode long version numbers accurately")
         fun `should encode and decode long version numbers accurately`(version: Long) {
             // Given
             val codec = BinaryCodec()

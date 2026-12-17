@@ -58,7 +58,8 @@ class ValkeyWrapperImpl(private val client: GlideClient) : ValkeyWrapper {
             SetOptions.builder()
                 .expiry(SetOptions.Expiry.Seconds(ttl.inWholeSeconds))
                 .build()
-        ).await()
+        )
+            .await()
     }
 
     /**
@@ -86,8 +87,10 @@ class ValkeyWrapperImpl(private val client: GlideClient) : ValkeyWrapper {
                         .host(host)
                         .port(port)
                         .build()
-                ).build()
-            val client = GlideClient.createClient(configuration).await()
+                )
+                .build()
+            val client = GlideClient.createClient(configuration)
+                .await()
             return ValkeyWrapperImpl(client)
         }
     }

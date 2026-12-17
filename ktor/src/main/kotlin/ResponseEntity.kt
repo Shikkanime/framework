@@ -21,23 +21,59 @@ data class ResponseEntity<T>(
      * Factory methods for common HTTP response statuses.
      */
     companion object {
-        /** Creates an HTTP 200 response containing [body]. */
-        fun <T> ok(body: T) = ResponseEntity(body, HttpStatusCode.OK)
+        /**
+         * Creates an HTTP 200 response containing [body].
+         *
+         * @param body response payload.
+         * @return HTTP 200 [ResponseEntity].
+         */
+        fun <T> ok(body: T): ResponseEntity<T> =
+            ResponseEntity(body, HttpStatusCode.OK)
 
-        /** Creates an HTTP 201 response containing [body]. */
-        fun <T> created(body: T) = ResponseEntity(body, HttpStatusCode.Created)
+        /**
+         * Creates an HTTP 201 response containing [body].
+         *
+         * @param body response payload.
+         * @return HTTP 201 [ResponseEntity].
+         */
+        fun <T> created(body: T): ResponseEntity<T> =
+            ResponseEntity(body, HttpStatusCode.Created)
 
-        /** Creates an HTTP 400 response containing [body]. */
-        fun <T> badRequest(body: T) = ResponseEntity(body, HttpStatusCode.BadRequest)
+        /**
+         * Creates an HTTP 400 response containing [body].
+         *
+         * @param body response payload.
+         * @return HTTP 400 [ResponseEntity].
+         */
+        fun <T> badRequest(body: T): ResponseEntity<T> =
+            ResponseEntity(body, HttpStatusCode.BadRequest)
 
-        /** Creates an HTTP 404 response containing [body]. */
-        fun <T> notFound(body: T) = ResponseEntity(body, HttpStatusCode.NotFound)
+        /**
+         * Creates an HTTP 404 response containing [body].
+         *
+         * @param body response payload.
+         * @return HTTP 404 [ResponseEntity].
+         */
+        fun <T> notFound(body: T): ResponseEntity<T> =
+            ResponseEntity(body, HttpStatusCode.NotFound)
 
-        /** Creates an HTTP 409 response containing [body]. */
-        fun <T> conflict(body: T) = ResponseEntity(body, HttpStatusCode.Conflict)
+        /**
+         * Creates an HTTP 409 response containing [body].
+         *
+         * @param body response payload.
+         * @return HTTP 409 [ResponseEntity].
+         */
+        fun <T> conflict(body: T): ResponseEntity<T> =
+            ResponseEntity(body, HttpStatusCode.Conflict)
 
-        /** Creates an HTTP 500 response containing [body]. */
-        fun <T> internalServerError(body: T) = ResponseEntity(body, HttpStatusCode.InternalServerError)
+        /**
+         * Creates an HTTP 500 response containing [body].
+         *
+         * @param body response payload.
+         * @return HTTP 500 [ResponseEntity].
+         */
+        fun <T> internalServerError(body: T): ResponseEntity<T> =
+            ResponseEntity(body, HttpStatusCode.InternalServerError)
 
         /**
          * Creates an HTTP 200 response carrying raw [payload] bytes.
@@ -51,7 +87,6 @@ data class ResponseEntity<T>(
          * @param etag validator identifying this exact payload, when the caller publishes one.
          * @param cacheControl `Cache-Control` directive of the response, when the caller publishes one.
          * @return an HTTP 200 response holding the payload.
-         * @see [BinaryContent]
          */
         fun binary(
             payload: ByteArray,
@@ -66,7 +101,6 @@ data class ResponseEntity<T>(
          *
          * @param location address the client is sent to.
          * @return an HTTP 302 response carrying the location.
-         * @see [LocationContent]
          */
         fun redirect(location: String): ResponseEntity<OutgoingContent> =
             ResponseEntity(LocationContent(location), HttpStatusCode.Found)
@@ -76,7 +110,6 @@ data class ResponseEntity<T>(
          *
          * @param etag validator of the payload the client already holds, when the caller publishes one.
          * @return an HTTP 304 response carrying the validator.
-         * @see [NotModifiedContent]
          */
         fun notModified(etag: String? = null): ResponseEntity<OutgoingContent> =
             ResponseEntity(NotModifiedContent(etag), HttpStatusCode.NotModified)

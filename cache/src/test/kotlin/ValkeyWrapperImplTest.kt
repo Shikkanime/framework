@@ -1,10 +1,10 @@
 package fr.shikkanime.cache
 
-import glide.api.GlideClient
+import fr.shikkanime.cache.builders.GlideClientMockKBuilder
+import fr.shikkanime.cache.builders.GlideStringMockKBuilder
 import glide.api.models.GlideString
 import glide.api.models.commands.SetOptions
 import io.mockk.every
-import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertArrayEquals
@@ -23,13 +23,15 @@ class ValkeyWrapperImplTest {
     inner class GlideClientOperationsTests {
 
         @Test
+        @DisplayName("should get byte array from GlideClient when key exists")
         suspend fun `should get byte array from GlideClient when key exists`() {
             // Given
-            val glideClient = mockk<GlideClient>()
+            val glideClient = GlideClientMockKBuilder()
+                .build()
             val wrapper = ValkeyWrapperImpl(glideClient)
             val expectedBytes = "hello".toByteArray()
-            val glideStringMock = mockk<GlideString>()
-            every { glideStringMock.bytes } returns expectedBytes
+            val glideStringMock = GlideStringMockKBuilder { bytes = expectedBytes }
+                .build()
 
             every { glideClient.get(any<GlideString>()) } returns CompletableFuture.completedFuture(glideStringMock)
 
@@ -38,13 +40,19 @@ class ValkeyWrapperImplTest {
 
             // Then
             assertArrayEquals(expectedBytes, result)
-            verify(exactly = 1) { glideClient.get(match<GlideString> { it.bytes.contentEquals("testKey".toByteArray()) }) }
+            verify(exactly = 1) {
+                glideClient.get(
+                    match<GlideString> { it.bytes.contentEquals("testKey".toByteArray()) }
+                )
+            }
         }
 
         @Test
+        @DisplayName("should return null when key does not exist in GlideClient")
         suspend fun `should return null when key does not exist in GlideClient`() {
             // Given
-            val glideClient = mockk<GlideClient>()
+            val glideClient = GlideClientMockKBuilder()
+                .build()
             val wrapper = ValkeyWrapperImpl(glideClient)
 
             every { glideClient.get(any<GlideString>()) } returns CompletableFuture.completedFuture(null)
@@ -57,16 +65,20 @@ class ValkeyWrapperImplTest {
         }
 
         @Test
+        @DisplayName("should set binary value with expiry TTL on GlideClient")
         suspend fun `should set binary value with expiry TTL on GlideClient`() {
             // Given
-            val glideClient = mockk<GlideClient>()
+            val glideClient = GlideClientMockKBuilder()
+                .build()
             val wrapper = ValkeyWrapperImpl(glideClient)
             val key = "cacheKey"
             val value = "cacheValue".toByteArray()
             val ttl = 5.minutes
 
             val optionsSlot = slot<SetOptions>()
-            every { glideClient.set(any<GlideString>(), any<GlideString>(), capture(optionsSlot)) } returns CompletableFuture.completedFuture("OK")
+            every {
+                glideClient.set(any<GlideString>(), any<GlideString>(), capture(optionsSlot))
+            } returns CompletableFuture.completedFuture("OK")
 
             // When
             wrapper.set(key, value, ttl)
@@ -82,9 +94,11 @@ class ValkeyWrapperImplTest {
         }
 
         @Test
+        @DisplayName("should increment key on GlideClient and return updated version")
         suspend fun `should increment key on GlideClient and return updated version`() {
             // Given
-            val glideClient = mockk<GlideClient>()
+            val glideClient = GlideClientMockKBuilder()
+                .build()
             val wrapper = ValkeyWrapperImpl(glideClient)
             val key = "ver:bucket"
 

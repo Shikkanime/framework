@@ -15,9 +15,14 @@ class KoinFrameworkPlugin : Plugin<Project> {
         project.pluginManager.apply("io.insert-koin.compiler.plugin")
 
         val frameworkVersion = KoinFrameworkPlugin::class.java.`package`.implementationVersion
-            ?: project.providers.gradleProperty("version").orNull
-            ?: project.findProperty("version")?.toString()
-            ?: error("Framework version is missing. Ensure Implementation-Version in MANIFEST.MF or 'version' property in gradle.properties is configured.")
+            ?: project.providers.gradleProperty("version")
+                .orNull
+            ?: project.findProperty("version")
+                ?.toString()
+            ?: error(
+                "Framework version is missing. " +
+                    "Ensure Implementation-Version in MANIFEST.MF or 'version' property in gradle.properties is configured."
+            )
 
         project.plugins.withId("org.jetbrains.kotlin.jvm") {
             project.dependencies.add("implementation", "fr.shikkanime.framework:koin:$frameworkVersion")
