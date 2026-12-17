@@ -2,7 +2,7 @@
 kotlin = "2.4.21"
 exposed = "1.6.1"
 hikariCP = "7.1.0"
-liquibase = "5.0.4"
+liquibase = "5.0.5"
 h2 = "2.5.252"
 bouncyCastle = "1.87"
 ktor = "3.6.2"
