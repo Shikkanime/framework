@@ -1,8 +1,11 @@
 package fr.shikkanime.ktor
 
+import fr.shikkanime.ktor.security.Public
+
 /**
  * Built-in UP controller exposing `GET /health` and returning `OK` for consumers of [configureDefaultModules].
  */
+@Public
 @RestController("/health")
 class HealthController : IController {
     /**
