@@ -30,3 +30,11 @@ The `ktor` module provides web framework integration for Ktor (server **and clie
    - Methods should return responses wrapped in `ResponseEntity<T>` or direct serializable objects.
    - Error payloads must utilize `MessageDto.error(message)` or `ErrorMessageDto`.
    - Document endpoints with `@Operation`, `@ApiResponses`, and `@ApiResponse` to generate compliant OpenAPI documentation.
+
+6. **Annotation-Driven Security & Client Auth (`fr.shikkanime.ktor.security`)**:
+   - Configure authentication per application via `Application.configureSecurity { ... }` (`SecurityPolicy.PUBLIC` or `SecurityPolicy.AUTHENTICATED`, `jwt`, `apiKey`, `custom` providers). Never store security state in global/static variables (`Application.attributes` keeps every instance isolated).
+   - Controllers declare intent with `@Secured`, `@Public`, and `@CurrentPrincipal` (plus 1-level meta-annotations). `HealthController` MUST stay `@Public` so `/health` works under `SecurityPolicy.AUTHENTICATED`.
+   - `ControllerBinder.register` MUST enforce fail-fast validation at startup and verify `roles`/`scopes` before `ControllerArgumentResolver` parses request bodies or parameters.
+   - Never expose third-party JWT types (`DecodedJWT`, `JWTPrincipal`) in controller signatures; always expose `AuthPrincipal` (or `String`/`Uuid`).
+   - Outgoing client credentials use `createHttpClient(auth = ...)` / `ClientAuthPlugin` (`ApiKey`, `StaticBearer`, `BearerRefresh` with single-flight refresh).
+   - See [Security Guide](../docs/SECURITY.md) for architecture, SPI contracts, and project setup recipes.

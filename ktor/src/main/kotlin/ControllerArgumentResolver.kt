@@ -1,5 +1,9 @@
 package fr.shikkanime.ktor
 
+import fr.shikkanime.ktor.security.CurrentPrincipal
+import fr.shikkanime.ktor.security.MissingPrincipalException
+import fr.shikkanime.ktor.security.PrincipalTypeMismatchException
+import fr.shikkanime.ktor.security.authPrincipal
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.receive
 import kotlin.reflect.KClass
@@ -162,6 +166,46 @@ internal object ControllerArgumentResolver {
 
             kParameter.hasAnnotation<RequestBody>() ->
                 args[kParameter] = call.receive(kParameter.type.jvmErasure)
+
+            kParameter.hasAnnotation<CurrentPrincipal>() ->
+                args[kParameter] = resolveCurrentPrincipal(call, kParameter)
+        }
+    }
+
+    /**
+     * Resolves a [CurrentPrincipal]-annotated parameter from the call's authenticated principal.
+     *
+     * @param call current Ktor application call.
+     * @param kParameter parameter annotated with [CurrentPrincipal].
+     * @return the resolved subject or principal, or `null` when anonymous on a nullable parameter.
+     * @throws MissingPrincipalException when the principal is absent on a non-nullable parameter
+     * or when a `Uuid` subject cannot be parsed.
+     * @throws PrincipalTypeMismatchException when the authenticated principal is incompatible
+     * with the parameter type.
+     */
+    private fun resolveCurrentPrincipal(
+        call: ApplicationCall,
+        kParameter: KParameter
+    ): Any? {
+        val principal = call.authPrincipal()
+        if (principal == null) {
+            if (kParameter.type.isMarkedNullable)
+                return null
+            throw MissingPrincipalException("Authentication principal is required")
+        }
+
+        val targetClass = kParameter.type.classifier as? KClass<*>
+        return when {
+            targetClass == String::class -> principal.subject
+            targetClass == Uuid::class ->
+                Uuid.parseOrNull(principal.subject)
+                    ?: throw MissingPrincipalException("Authenticated subject is not a valid UUID")
+
+            targetClass != null && targetClass.isInstance(principal) -> principal
+            else ->
+                throw PrincipalTypeMismatchException(
+                    "Expected principal of type ${targetClass?.simpleName ?: "AuthPrincipal"}"
+                )
         }
     }
 
