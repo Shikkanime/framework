@@ -41,10 +41,12 @@ swaggerCodeGenerators = { module = "io.swagger.codegen.v3:swagger-codegen-genera
 ktorServerCors = { module = "io.ktor:ktor-server-cors", version.ref = "ktor" }
 ktorServerCompression = { module = "io.ktor:ktor-server-compression", version.ref = "ktor" }
 ktorServerForwardedHeader = { module = "io.ktor:ktor-server-forwarded-header", version.ref = "ktor" }
+ktorServerWebsockets = { module = "io.ktor:ktor-server-websockets", version.ref = "ktor" }
 ktorServerTestHost = { module = "io.ktor:ktor-server-test-host", version.ref = "ktor" }
 ktorClientCore = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktorClientOkHttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 ktorClientContentNegociation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
+ktorClientWebsockets = { module = "io.ktor:ktor-client-websockets", version.ref = "ktor" }
 ktorClientMock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 kotlinxSerializationCore = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinxSerialization" }
 kotlinxSerializationJson = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
@@ -64,8 +66,8 @@ mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 # Libraries can be bundled together for easier import
 [bundles]
 exposedEcosystem = ["exposedCore", "exposedDao", "exposedJdbc", "exposedKotlinDateTime", "exposedCrypt", "bouncyCastle", "hikariCP", "liquibaseCore"]
-ktorServerEcosystem = ["ktorServerCore", "ktorServerCio", "ktorServerContentNegociation", "ktorSerializationJson", "ktorSerializationProtobuf", "ktorSerializationCbor", "ktorServerSwagger", "swaggerCodeGenerators", "ktorServerCors", "ktorServerCompression", "ktorServerForwardedHeader"]
-ktorClientEcosystem = ["ktorClientCore", "ktorClientOkHttp", "ktorClientContentNegociation", "ktorSerializationJson", "ktorSerializationProtobuf", "ktorSerializationCbor"]
+ktorServerEcosystem = ["ktorServerCore", "ktorServerCio", "ktorServerContentNegociation", "ktorSerializationJson", "ktorSerializationProtobuf", "ktorSerializationCbor", "ktorServerSwagger", "swaggerCodeGenerators", "ktorServerCors", "ktorServerCompression", "ktorServerForwardedHeader", "ktorServerWebsockets"]
+ktorClientEcosystem = ["ktorClientCore", "ktorClientOkHttp", "ktorClientContentNegociation", "ktorClientWebsockets", "ktorSerializationJson", "ktorSerializationProtobuf", "ktorSerializationCbor"]
 serializationEcosystem = ["kotlinxSerializationCore", "kotlinxSerializationJson", "kotlinxSerializationProtobuf", "kotlinxSerializationCbor"]
 testEcosystem = ["junitJupiterApi", "junitJupiterEngine", "junitJupiterParams", "mockk"]
 
