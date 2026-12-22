@@ -7,6 +7,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.server.routing.routing
 import io.ktor.server.testing.testApplication
 import io.ktor.websocket.Frame
+import io.ktor.websocket.WebSocketDeflateExtension
 import io.ktor.websocket.close
 import io.ktor.websocket.readBytes
 import io.ktor.websocket.readText
@@ -485,6 +486,95 @@ class WebSocketsTest {
             ) {
                 val frame = incoming.receive() as Frame.Text
                 assertEquals(SampleEvent("subset", 4), decodeJson(frame.readText()))
+                close()
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("webSocketFlow negotiates permessage-deflate compression and transfers payloads above threshold")
+    fun `webSocketFlow negotiates permessage-deflate compression and transfers payloads above threshold`() {
+        val largeEvent = SampleEvent(step = "x".repeat(512), count = 42)
+        val rawJsonBytes = defaultJson.encodeToString(SampleEvent.serializer(), largeEvent)
+            .toByteArray(Charsets.UTF_8)
+        val flow = MutableStateFlow(largeEvent)
+        testApplication {
+            application {
+                configureDefaultModules()
+                configureWebSockets()
+                routing {
+                    webSocketFlow("/ws/events", flow)
+                }
+            }
+            val wsClient = createClient {
+                install(ClientWebSockets)
+            }
+            wsClient.webSocket(
+                urlString = "/ws/events",
+                request = { header(HttpHeaders.SecWebSocketExtensions, "permessage-deflate") },
+            ) {
+                val extensions = call.response.headers[HttpHeaders.SecWebSocketExtensions]
+                assertTrue(
+                    extensions?.contains("permessage-deflate") == true,
+                    "Expected permessage-deflate in '$extensions'",
+                )
+                val rawFrame = incoming.receive() as Frame.Text
+                assertTrue(rawFrame.rsv1, "Expected compressed frame (rsv1=true)")
+                assertTrue(
+                    rawFrame.data.size < rawJsonBytes.size,
+                    "Expected compressed size (${rawFrame.data.size}) < raw (${rawJsonBytes.size})",
+                )
+                val inflater = WebSocketDeflateExtension.install {}
+                val decodedFrame = inflater.processIncomingFrame(rawFrame) as Frame.Text
+                assertEquals(largeEvent, decodeJson(decodedFrame.readText()))
+                close()
+            }
+            wsClient.webSocket(
+                urlString = "/ws/events",
+                request = {
+                    header(HttpHeaders.SecWebSocketProtocol, "cbor")
+                    header(HttpHeaders.SecWebSocketExtensions, "permessage-deflate")
+                },
+            ) {
+                val extensions = call.response.headers[HttpHeaders.SecWebSocketExtensions]
+                assertTrue(
+                    extensions?.contains("permessage-deflate") == true,
+                    "Expected permessage-deflate in '$extensions'",
+                )
+                val rawFrame = incoming.receive() as Frame.Binary
+                assertTrue(rawFrame.rsv1, "Expected compressed CBOR frame (rsv1=true)")
+                val inflater = WebSocketDeflateExtension.install {}
+                val decodedFrame = inflater.processIncomingFrame(rawFrame) as Frame.Binary
+                assertEquals(largeEvent, decodeCbor(decodedFrame.readBytes()))
+                close()
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("configureWebSockets skips permessage-deflate when compressionEnabled is false")
+    fun `configureWebSockets skips permessage-deflate when compressionEnabled is false`() {
+        val largeEvent = SampleEvent(step = "x".repeat(512), count = 5)
+        val flow = MutableStateFlow(largeEvent)
+        testApplication {
+            application {
+                configureDefaultModules()
+                configureWebSockets(compressionEnabled = false)
+                routing {
+                    webSocketFlow("/ws/events", flow)
+                }
+            }
+            val wsClient = createClient {
+                install(ClientWebSockets)
+            }
+            wsClient.webSocket(
+                urlString = "/ws/events",
+                request = { header(HttpHeaders.SecWebSocketExtensions, "permessage-deflate") },
+            ) {
+                assertNull(call.response.headers[HttpHeaders.SecWebSocketExtensions])
+                val frame = incoming.receive() as Frame.Text
+                assertTrue(!frame.rsv1, "Expected uncompressed frame (rsv1=false)")
+                assertEquals(largeEvent, decodeJson(frame.readText()))
                 close()
             }
         }

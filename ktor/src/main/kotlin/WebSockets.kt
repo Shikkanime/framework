@@ -22,6 +22,7 @@ import io.ktor.server.websocket.timeout
 import io.ktor.server.websocket.webSocket
 import io.ktor.util.AttributeKey
 import io.ktor.websocket.Frame
+import io.ktor.websocket.WebSocketDeflateExtension
 import io.ktor.websocket.readBytes
 import io.ktor.websocket.readText
 import kotlinx.coroutines.CancellationException
@@ -37,6 +38,7 @@ import kotlinx.serialization.protobuf.ProtoBuf
 import kotlinx.serialization.serializer
 import java.util.concurrent.atomic.AtomicLong
 import java.util.logging.Level
+import java.util.zip.Deflater
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -67,6 +69,8 @@ internal data class WebSocketRouteOverrides(
     val formats: Set<WebSocketFormat>? = null,
     val defaultFormat: WebSocketFormat? = null,
 )
+
+private const val DEFAULT_MIN_COMPRESSION_BYTES = 256
 
 private val WebSocketConfigAttribute: AttributeKey<WebSocketSerializationConfig> =
     AttributeKey("ShikkanimeWebSocketConfig")
@@ -483,7 +487,8 @@ private fun defaultSerialFormat(config: WebSocketSerializationConfig): SerialFor
     }
 
 /**
- * Installs Ktor server WebSockets with multi-protocol serialization (JSON, CBOR, Protobuf) and keep-alive pings.
+ * Installs Ktor server WebSockets with multi-protocol serialization (JSON, CBOR, Protobuf),
+ * `permessage-deflate` compression, and keep-alive pings.
  *
  * @receiver Ktor application where WebSockets are enabled.
  * @param pingPeriod interval between ping control frames sent to clients.
@@ -494,6 +499,8 @@ private fun defaultSerialFormat(config: WebSocketSerializationConfig): SerialFor
  * @param protoBuf Protobuf serializer used when negotiating [WebSocketFormat.PROTOBUF].
  * @param supportedFormats set of wire formats enabled for WebSocket routes.
  * @param defaultFormat fallback format when a client does not negotiate a supported protocol.
+ * @param compressionEnabled whether RFC 7692 `permessage-deflate` frame compression is negotiated.
+ * @param compressionMinimumSize minimum frame payload size in bytes before compression is applied.
  */
 @OptIn(ExperimentalSerializationApi::class)
 fun Application.configureWebSockets(
@@ -505,7 +512,12 @@ fun Application.configureWebSockets(
     protoBuf: ProtoBuf = defaultProtoBuf,
     supportedFormats: Set<WebSocketFormat> = WebSocketFormat.entries.toSet(),
     defaultFormat: WebSocketFormat = WebSocketFormat.JSON,
+    compressionEnabled: Boolean = true,
+    compressionMinimumSize: Int = DEFAULT_MIN_COMPRESSION_BYTES,
 ) {
+    require(compressionMinimumSize >= 0) {
+        "compressionMinimumSize must be non-negative."
+    }
     val config = WebSocketSerializationConfig(
         json = json,
         cbor = cbor,
@@ -521,6 +533,14 @@ fun Application.configureWebSockets(
         this.timeout = timeout
         this.maxFrameSize = maxFrameSize
         this.masking = false
+        if (compressionEnabled) {
+            extensions {
+                install(WebSocketDeflateExtension) {
+                    compressionLevel = Deflater.DEFAULT_COMPRESSION
+                    compressIfBiggerThan(bytes = compressionMinimumSize)
+                }
+            }
+        }
     }
 }
 
