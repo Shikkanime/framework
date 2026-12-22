@@ -2,6 +2,9 @@ package fr.shikkanime.ktor
 
 import fr.shikkanime.core.LoggerFactory
 import fr.shikkanime.ktor.dtos.MessageDto
+import fr.shikkanime.ktor.security.MissingPrincipalException
+import fr.shikkanime.ktor.security.PrincipalTypeMismatchException
+import fr.shikkanime.ktor.security.securityConfigAttributeKey
 import fr.shikkanime.validator.Validator
 import fr.shikkanime.validator.exceptions.ObjectNotValidException
 import io.ktor.http.HttpStatusCode
@@ -125,20 +128,51 @@ internal object ControllerRequestHandler {
      */
     private suspend fun respondWithFailure(call: ApplicationCall, exception: Exception) {
         val cause = (exception as? InvocationTargetException)?.targetException ?: exception
-        cause.printStackTrace()
 
         when (cause) {
-            is ObjectNotValidException ->
-                call.respond(HttpStatusCode.BadRequest, MessageDto.error(cause.message))
+            is MissingPrincipalException -> {
+                val handler = call.application.attributes.getOrNull(securityConfigAttributeKey)
+                    ?.onUnauthorized
+                if (handler != null) {
+                    handler(call)
+                } else {
+                    call.respond(
+                        HttpStatusCode.Unauthorized,
+                        MessageDto.error("Authentication required")
+                    )
+                }
+            }
 
-            is InvalidParameterException ->
-                call.respond(HttpStatusCode.BadRequest, MessageDto.error(cause.message))
+            is PrincipalTypeMismatchException -> {
+                val handler = call.application.attributes.getOrNull(securityConfigAttributeKey)
+                    ?.onForbidden
+                if (handler != null) {
+                    handler(call)
+                } else {
+                    call.respond(
+                        HttpStatusCode.Forbidden,
+                        MessageDto.error("Access denied")
+                    )
+                }
+            }
 
-            else ->
+            is ObjectNotValidException -> {
+                cause.printStackTrace()
+                call.respond(HttpStatusCode.BadRequest, MessageDto.error(cause.message))
+            }
+
+            is InvalidParameterException -> {
+                cause.printStackTrace()
+                call.respond(HttpStatusCode.BadRequest, MessageDto.error(cause.message))
+            }
+
+            else -> {
+                cause.printStackTrace()
                 call.respond(
                     HttpStatusCode.InternalServerError,
                     MessageDto.error("An unexpected error occurred")
                 )
+            }
         }
     }
 

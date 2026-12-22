@@ -1,7 +1,10 @@
 package fr.shikkanime.ktor
 
+import fr.shikkanime.ktor.dtos.ErrorMessageDto
+import fr.shikkanime.ktor.security.RouteSecurityRequirement
 import io.ktor.http.*
 import io.ktor.openapi.Operation as OpenApiOperation
+import io.ktor.openapi.Responses
 import kotlin.reflect.KClass
 import kotlin.reflect.KFunction
 import kotlin.reflect.KTypeProjection
@@ -15,8 +18,12 @@ import kotlin.reflect.full.*
  * schemas come from [ApiResponse] or [ApiResponses].
  *
  * @param kFunction controller function whose annotations describe the operation.
+ * @param securityRequirement resolved route security requirement used to document 401/403 answers.
  */
-internal fun OpenApiOperation.Builder.describeOperation(kFunction: KFunction<*>) {
+internal fun OpenApiOperation.Builder.describeOperation(
+    kFunction: KFunction<*>,
+    securityRequirement: RouteSecurityRequirement = RouteSecurityRequirement.Public
+) {
     val operation = kFunction.findAnnotation<Operation>() ?: return
     summary = operation.summary
     description = operation.description
@@ -103,6 +110,35 @@ internal fun OpenApiOperation.Builder.describeOperation(kFunction: KFunction<*>)
 
                 schema = buildSchema(kType)
             }
+        }
+
+        if (securityRequirement is RouteSecurityRequirement.Protected)
+            describeSecurityResponses(securityRequirement, allResponses)
+    }
+}
+
+/**
+ * Adds default OpenAPI 401 and 403 responses for protected operations unless already declared.
+ *
+ * @param requirement resolved protection requirements for the route.
+ * @param declaredResponses explicit `@ApiResponse` declarations already present on the method.
+ */
+private fun Responses.Builder.describeSecurityResponses(
+    requirement: RouteSecurityRequirement.Protected,
+    declaredResponses: Array<ApiResponse>
+) {
+    val declaredStatuses = declaredResponses.mapTo(mutableSetOf(), ApiResponse::status)
+    if (!requirement.optional && HttpStatusCode.Unauthorized.value !in declaredStatuses) {
+        HttpStatusCode.Unauthorized {
+            description = "Authentication required"
+            schema = buildSchema(ErrorMessageDto::class.starProjectedType)
+        }
+    }
+    val hasConstraints = requirement.roles.isNotEmpty() || requirement.scopes.isNotEmpty()
+    if (hasConstraints && HttpStatusCode.Forbidden.value !in declaredStatuses) {
+        HttpStatusCode.Forbidden {
+            description = "Access denied"
+            schema = buildSchema(ErrorMessageDto::class.starProjectedType)
         }
     }
 }
