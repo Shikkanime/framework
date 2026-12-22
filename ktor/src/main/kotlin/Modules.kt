@@ -25,7 +25,8 @@ import kotlinx.serialization.modules.SerializersModule
  * Caddy or Nginx) preserves the external scheme, host, port, and client address. Content
  * negotiation supports JSON, Protobuf, and CBOR formats using standard framework configurations;
  * responses above 256 bytes are gzip-compressed when the client accepts it. CORS accepts requests
- * from any host using Ktor's default HTTP methods. A `GET /health` route returning `OK` is bound
+ * from any host using Ktor's default HTTP methods, non-simple `Content-Type` values (such as
+ * `application/json`), and `Authorization` headers. A `GET /health` route returning `OK` is bound
  * automatically so every consumer exposes the same UP endpoint.
  *
  * @param extraModules additional kotlinx serialization modules merged into JSON negotiation.
@@ -109,12 +110,15 @@ internal fun Application.configureContentNegotiation(vararg extraModules: Serial
 }
 
 /**
- * Configures CORS on the server to accept requests from any host using default HTTP methods.
+ * Configures CORS on the server to accept requests from any host using default HTTP methods,
+ * non-simple `Content-Type` values (such as `application/json`), and `Authorization` headers.
  */
 internal fun Application.configureCORS() {
     install(CORS) {
         anyHost()
         HttpMethod.DefaultMethods.forEach(::allowMethod)
+        allowHeader(HttpHeaders.ContentType)
+        allowHeader(HttpHeaders.Authorization)
     }
 }
 
