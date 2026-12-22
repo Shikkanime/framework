@@ -32,5 +32,5 @@ The `ktor` module provides web framework integration for Ktor (server **and clie
    - Document endpoints with `@Operation`, `@ApiResponses`, and `@ApiResponse` to generate compliant OpenAPI documentation.
 
 6. **WebSockets (`fr.shikkanime.ktor.WebSockets`)**:
-   - Install Ktor WebSockets with `Application.configureWebSockets(...)` (uses `KotlinxWebsocketSerializationConverter(defaultJson)` by default, ping/pong every 15 s).
-   - Stream `Flow` / `StateFlow` updates to connected clients with `Route.webSocketFlow(path, flow, json, onIncomingText)`; collectors are cancelled cleanly when a client disconnects.
+   - Install Ktor WebSockets with `Application.configureWebSockets(...)` supporting `JSON`, `CBOR`, and `PROTOBUF` simultaneously (ping/pong every 15 s).
+   - Stream `Flow` / `StateFlow` updates with `Route.webSocketFlow(path, flow, ..., onIncomingText, onIncomingBinary)`; each client negotiates its format independently via `Sec-WebSocket-Protocol` (`json`, `cbor`, `protobuf`), `?format=`, `Accept`, or `defaultFormat` (`JSON`), and lifecycle metrics (`Start`/`End` with duration and sent/received frame & byte counts) are logged per session.

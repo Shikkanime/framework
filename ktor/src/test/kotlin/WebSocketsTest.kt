@@ -2,17 +2,23 @@ package fr.shikkanime.ktor
 
 import fr.shikkanime.core.LoggerFactory
 import io.ktor.client.plugins.websocket.webSocket
+import io.ktor.client.request.header
+import io.ktor.http.HttpHeaders
 import io.ktor.server.routing.routing
 import io.ktor.server.testing.testApplication
 import io.ktor.websocket.Frame
 import io.ktor.websocket.close
+import io.ktor.websocket.readBytes
 import io.ktor.websocket.readText
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -28,6 +34,7 @@ private data class SampleEvent(
     val count: Int,
 )
 
+@OptIn(ExperimentalSerializationApi::class)
 class WebSocketsTest {
     @Test
     @DisplayName("webSocketFlow sends initial StateFlow value and subsequent updates")
@@ -46,13 +53,11 @@ class WebSocketsTest {
             }
             wsClient.webSocket("/ws/events") {
                 val firstFrame = incoming.receive() as Frame.Text
-                val first = defaultJson.decodeFromString(SampleEvent.serializer(), firstFrame.readText())
-                assertEquals(SampleEvent("initial", 0), first)
+                assertEquals(SampleEvent("initial", 0), decodeJson(firstFrame.readText()))
 
                 flow.value = SampleEvent(step = "updated", count = 1)
                 val secondFrame = incoming.receive() as Frame.Text
-                val second = defaultJson.decodeFromString(SampleEvent.serializer(), secondFrame.readText())
-                assertEquals(SampleEvent("updated", 1), second)
+                assertEquals(SampleEvent("updated", 1), decodeJson(secondFrame.readText()))
                 close()
             }
         }
@@ -79,7 +84,7 @@ class WebSocketsTest {
                 val clientA = async {
                     wsClient.webSocket("/ws/events") {
                         val first = incoming.receive() as Frame.Text
-                        assertEquals(SampleEvent("start", 1), decode(first.readText()))
+                        assertEquals(SampleEvent("start", 1), decodeJson(first.readText()))
                         readyA.complete(Unit)
                         close()
                     }
@@ -87,10 +92,10 @@ class WebSocketsTest {
                 val clientB = async {
                     wsClient.webSocket("/ws/events") {
                         val first = incoming.receive() as Frame.Text
-                        assertEquals(SampleEvent("start", 1), decode(first.readText()))
+                        assertEquals(SampleEvent("start", 1), decodeJson(first.readText()))
                         readyB.complete(Unit)
                         val second = incoming.receive() as Frame.Text
-                        assertEquals(SampleEvent("after-close", 2), decode(second.readText()))
+                        assertEquals(SampleEvent("after-close", 2), decodeJson(second.readText()))
                         close()
                     }
                 }
@@ -165,10 +170,10 @@ class WebSocketsTest {
                 withTimeout(5_000) { ended.await() }
             }
             val messages = records.map(LogRecord::getMessage)
-            assertTrue(messages.any { it == "Start - WS /ws/events" }, "Missing start log in $messages")
+            assertTrue(messages.any { it == "Start - WS /ws/events [json]" }, "Missing start log in $messages")
             assertTrue(
                 messages.any {
-                    it.startsWith("End - WS /ws/events (") &&
+                    it.startsWith("End - WS /ws/events [json] (") &&
                         it.contains("sent: 2 (") &&
                         it.contains("received: 1 (5 B)")
                 },
@@ -215,16 +220,273 @@ class WebSocketsTest {
             assertTrue(
                 records.any {
                     it.level == Level.SEVERE &&
-                        it.message.contains("Error - WS /ws/events (inbound): boom")
+                        it.message.contains("Error - WS /ws/events [json] (inbound): boom")
                 },
                 "Missing inbound error log in ${records.map(LogRecord::getMessage)}"
             )
             assertTrue(
-                records.any { it.message.startsWith("End - WS /ws/events (") },
+                records.any { it.message.startsWith("End - WS /ws/events [json] (") },
                 "Missing end summary log in ${records.map(LogRecord::getMessage)}"
             )
         } finally {
             logger.removeHandler(handler)
+        }
+    }
+
+    @Test
+    @DisplayName("webSocketFlow negotiates CBOR via Sec-WebSocket-Protocol and echoes subprotocol")
+    fun `webSocketFlow negotiates CBOR via Sec-WebSocket-Protocol and echoes subprotocol`() {
+        val flow = MutableStateFlow(SampleEvent(step = "initial", count = 1))
+        testApplication {
+            application {
+                configureDefaultModules()
+                configureWebSockets()
+                routing {
+                    webSocketFlow("/ws/events", flow)
+                }
+            }
+            val wsClient = createClient {
+                install(ClientWebSockets)
+            }
+            wsClient.webSocket(
+                urlString = "/ws/events",
+                request = { header(HttpHeaders.SecWebSocketProtocol, "cbor") },
+            ) {
+                assertEquals("cbor", call.response.headers[HttpHeaders.SecWebSocketProtocol])
+                val firstFrame = incoming.receive() as Frame.Binary
+                assertEquals(SampleEvent("initial", 1), decodeCbor(firstFrame.readBytes()))
+
+                flow.value = SampleEvent(step = "updated", count = 2)
+                val secondFrame = incoming.receive() as Frame.Binary
+                assertEquals(SampleEvent("updated", 2), decodeCbor(secondFrame.readBytes()))
+                close()
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("webSocketFlow negotiates Protobuf via Sec-WebSocket-Protocol and respects preference order")
+    fun `webSocketFlow negotiates Protobuf via Sec-WebSocket-Protocol and respects preference order`() {
+        val flow = MutableStateFlow(SampleEvent(step = "proto", count = 7))
+        testApplication {
+            application {
+                configureDefaultModules()
+                configureWebSockets()
+                routing {
+                    webSocketFlow("/ws/events", flow)
+                }
+            }
+            val wsClient = createClient {
+                install(ClientWebSockets)
+            }
+            wsClient.webSocket(
+                urlString = "/ws/events",
+                request = { header(HttpHeaders.SecWebSocketProtocol, "protobuf, cbor, json") },
+            ) {
+                assertEquals("protobuf", call.response.headers[HttpHeaders.SecWebSocketProtocol])
+                val frame = incoming.receive() as Frame.Binary
+                assertEquals(SampleEvent("proto", 7), decodeProtoBuf(frame.readBytes()))
+                close()
+            }
+            wsClient.webSocket(
+                urlString = "/ws/events",
+                request = { header(HttpHeaders.SecWebSocketProtocol, "json, protobuf") },
+            ) {
+                assertEquals("json", call.response.headers[HttpHeaders.SecWebSocketProtocol])
+                val frame = incoming.receive() as Frame.Text
+                assertEquals(SampleEvent("proto", 7), decodeJson(frame.readText()))
+                close()
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("webSocketFlow negotiates format via query parameter and Accept header without subprotocol")
+    fun `webSocketFlow negotiates format via query parameter and Accept header without subprotocol`() {
+        val flow = MutableStateFlow(SampleEvent(step = "fallback", count = 3))
+        testApplication {
+            application {
+                configureDefaultModules()
+                configureWebSockets()
+                routing {
+                    webSocketFlow("/ws/events", flow)
+                }
+            }
+            val wsClient = createClient {
+                install(ClientWebSockets)
+            }
+            wsClient.webSocket("/ws/events?format=cbor") {
+                assertNull(call.response.headers[HttpHeaders.SecWebSocketProtocol])
+                val frame = incoming.receive() as Frame.Binary
+                assertEquals(SampleEvent("fallback", 3), decodeCbor(frame.readBytes()))
+                close()
+            }
+            wsClient.webSocket(
+                urlString = "/ws/events",
+                request = {
+                    header(HttpHeaders.Accept, "application/protobuf;q=0.9, application/json;q=0.5")
+                },
+            ) {
+                assertNull(call.response.headers[HttpHeaders.SecWebSocketProtocol])
+                val frame = incoming.receive() as Frame.Binary
+                assertEquals(SampleEvent("fallback", 3), decodeProtoBuf(frame.readBytes()))
+                close()
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("webSocketFlow serves JSON, CBOR, and Protobuf clients concurrently on the same route")
+    fun `webSocketFlow serves JSON, CBOR, and Protobuf clients concurrently on the same route`() {
+        val flow = MutableStateFlow(SampleEvent(step = "init", count = 0))
+        testApplication {
+            application {
+                configureDefaultModules()
+                configureWebSockets()
+                routing {
+                    webSocketFlow("/ws/events", flow)
+                }
+            }
+            val wsClient = createClient {
+                install(ClientWebSockets)
+            }
+            val jsonReady = CompletableDeferred<Unit>()
+            val cborReady = CompletableDeferred<Unit>()
+            val protoReady = CompletableDeferred<Unit>()
+            withTimeout(5_000) {
+                val jsonJob = async {
+                    wsClient.webSocket("/ws/events") {
+                        assertEquals(SampleEvent("init", 0), decodeJson((incoming.receive() as Frame.Text).readText()))
+                        jsonReady.complete(Unit)
+                        assertEquals(SampleEvent("live", 9), decodeJson((incoming.receive() as Frame.Text).readText()))
+                        close()
+                    }
+                }
+                val cborJob = async {
+                    wsClient.webSocket(
+                        urlString = "/ws/events",
+                        request = { header(HttpHeaders.SecWebSocketProtocol, "cbor") },
+                    ) {
+                        assertEquals(
+                            SampleEvent("init", 0),
+                            decodeCbor((incoming.receive() as Frame.Binary).readBytes()),
+                        )
+                        cborReady.complete(Unit)
+                        assertEquals(
+                            SampleEvent("live", 9),
+                            decodeCbor((incoming.receive() as Frame.Binary).readBytes()),
+                        )
+                        close()
+                    }
+                }
+                val protoJob = async {
+                    wsClient.webSocket("/ws/events?format=protobuf") {
+                        assertEquals(
+                            SampleEvent("init", 0),
+                            decodeProtoBuf((incoming.receive() as Frame.Binary).readBytes()),
+                        )
+                        protoReady.complete(Unit)
+                        assertEquals(
+                            SampleEvent("live", 9),
+                            decodeProtoBuf((incoming.receive() as Frame.Binary).readBytes()),
+                        )
+                        close()
+                    }
+                }
+                jsonReady.await()
+                cborReady.await()
+                protoReady.await()
+                flow.value = SampleEvent(step = "live", count = 9)
+                jsonJob.await()
+                cborJob.await()
+                protoJob.await()
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("webSocketFlow forwards incoming binary frames and records byte counts")
+    fun `webSocketFlow forwards incoming binary frames and records byte counts`() {
+        val records = CopyOnWriteArrayList<LogRecord>()
+        val ended = CompletableDeferred<Unit>()
+        val handler = capturingHandler(records, ended)
+        val logger = LoggerFactory.getLogger(WebSocketFlowHandler::class.java)
+        logger.addHandler(handler)
+        try {
+            val flow = MutableStateFlow(SampleEvent(step = "ready", count = 0))
+            val received = CompletableDeferred<ByteArray>()
+            val payload = byteArrayOf(1, 2, 3, 4, 5, 6)
+            testApplication {
+                application {
+                    configureDefaultModules()
+                    configureWebSockets()
+                    routing {
+                        webSocketFlow(
+                            path = "/ws/events",
+                            flow = flow,
+                            onIncomingBinary = { bytes -> received.complete(bytes) },
+                        )
+                    }
+                }
+                val wsClient = createClient {
+                    install(ClientWebSockets)
+                }
+                wsClient.webSocket(
+                    urlString = "/ws/events",
+                    request = { header(HttpHeaders.SecWebSocketProtocol, "cbor") },
+                ) {
+                    incoming.receive()
+                    send(Frame.Binary(true, payload))
+                    assertArrayEquals(payload, withTimeout(5_000) { received.await() })
+                    close()
+                }
+                withTimeout(5_000) { ended.await() }
+            }
+            val messages = records.map(LogRecord::getMessage)
+            assertTrue(
+                messages.any {
+                    it.startsWith("End - WS /ws/events [cbor] (") &&
+                        it.contains("received: 1 (6 B)")
+                },
+                "Missing CBOR binary end log in $messages"
+            )
+        } finally {
+            logger.removeHandler(handler)
+        }
+    }
+
+    @Test
+    @DisplayName("webSocketFlow restricts formats when configured with a subset")
+    fun `webSocketFlow restricts formats when configured with a subset`() {
+        val flow = MutableStateFlow(SampleEvent(step = "subset", count = 4))
+        testApplication {
+            application {
+                configureDefaultModules()
+                configureWebSockets()
+                routing {
+                    webSocketFlow(
+                        path = "/ws/events",
+                        flow = flow,
+                        formats = setOf(WebSocketFormat.JSON, WebSocketFormat.CBOR),
+                    )
+                }
+            }
+            val wsClient = createClient {
+                install(ClientWebSockets)
+            }
+            wsClient.webSocket("/ws/events?format=protobuf") {
+                val frame = incoming.receive() as Frame.Text
+                assertEquals(SampleEvent("subset", 4), decodeJson(frame.readText()))
+                close()
+            }
+            wsClient.webSocket(
+                urlString = "/ws/events",
+                request = { header(HttpHeaders.Accept, "application/protobuf") },
+            ) {
+                val frame = incoming.receive() as Frame.Text
+                assertEquals(SampleEvent("subset", 4), decodeJson(frame.readText()))
+                close()
+            }
         }
     }
 
@@ -234,14 +496,32 @@ class WebSocketsTest {
      * @param payload raw JSON string payload.
      * @return decoded [SampleEvent] instance.
      */
-    private fun decode(payload: String): SampleEvent =
+    private fun decodeJson(payload: String): SampleEvent =
         defaultJson.decodeFromString(SampleEvent.serializer(), payload)
+
+    /**
+     * Decodes a CBOR binary frame into [SampleEvent].
+     *
+     * @param payload raw CBOR byte array payload.
+     * @return decoded [SampleEvent] instance.
+     */
+    private fun decodeCbor(payload: ByteArray): SampleEvent =
+        defaultCbor.decodeFromByteArray(SampleEvent.serializer(), payload)
+
+    /**
+     * Decodes a Protobuf binary frame into [SampleEvent].
+     *
+     * @param payload raw Protobuf byte array payload.
+     * @return decoded [SampleEvent] instance.
+     */
+    private fun decodeProtoBuf(payload: ByteArray): SampleEvent =
+        defaultProtoBuf.decodeFromByteArray(SampleEvent.serializer(), payload)
 
     /**
      * Creates a JUL handler that stores emitted records and signals [ended] once the session end log arrives.
      *
      * @param records thread-safe list collecting observed log records.
-     * @param ended deferred completed when an `End - WS /ws/events (` record is published.
+     * @param ended deferred completed when an `End - WS /ws/events` record is published.
      * @return temporary [Handler] attached during the test.
      */
     private fun capturingHandler(
@@ -251,7 +531,7 @@ class WebSocketsTest {
         object : Handler() {
             override fun publish(record: LogRecord) {
                 records.add(record)
-                if (record.message?.startsWith("End - WS /ws/events (") == true)
+                if (record.message?.startsWith("End - WS /ws/events ") == true)
                     ended.complete(Unit)
             }
 
