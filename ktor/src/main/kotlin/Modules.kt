@@ -9,6 +9,7 @@ import io.ktor.server.application.*
 import io.ktor.server.plugins.compression.*
 import io.ktor.server.plugins.contentnegotiation.*
 import io.ktor.server.plugins.cors.routing.*
+import io.ktor.server.plugins.forwardedheaders.*
 import io.ktor.server.plugins.swagger.*
 import io.ktor.server.routing.*
 import io.ktor.server.routing.openapi.*
@@ -17,24 +18,37 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.modules.SerializersModule
 
 /**
- * Configures the default content negotiation, response compression and CORS modules, and registers
- * the built-in [HealthController].
+ * Configures the default forwarded headers, content negotiation, response compression and CORS
+ * modules, and registers the built-in [HealthController].
  *
- * Content negotiation supports JSON, Protobuf, and CBOR formats using standard framework
- * configurations; responses above 256 bytes are gzip-compressed when the client accepts it. CORS
- * accepts requests from any host using Ktor's default HTTP methods. A `GET /health` route returning
- * `OK` is bound automatically so every consumer exposes the same UP endpoint.
+ * `Forwarded` and `X-Forwarded-*` headers are honoured so reverse-proxy TLS termination (e.g.
+ * Caddy or Nginx) preserves the external scheme, host, port, and client address. Content
+ * negotiation supports JSON, Protobuf, and CBOR formats using standard framework configurations;
+ * responses above 256 bytes are gzip-compressed when the client accepts it. CORS accepts requests
+ * from any host using Ktor's default HTTP methods. A `GET /health` route returning `OK` is bound
+ * automatically so every consumer exposes the same UP endpoint.
  *
  * @param extraModules additional kotlinx serialization modules merged into JSON negotiation.
  */
 fun Application.configureDefaultModules(vararg extraModules: SerializersModule = emptyArray()) {
     install(ResponseSizeRecorder)
+    configureForwardedHeaders()
     configureContentNegotiation(*extraModules)
     configureCompression()
     configureCORS()
     routing {
         ControllerBinder.register(this, listOf(HealthController()))
     }
+}
+
+/**
+ * Honours standard `Forwarded` and reverse-proxy `X-Forwarded-*` headers so requests terminated
+ * in TLS by a reverse proxy (such as Caddy or Nginx) preserve their external scheme, host, port,
+ * and client address.
+ */
+private fun Application.configureForwardedHeaders() {
+    install(ForwardedHeaders)
+    install(XForwardedHeaders)
 }
 
 /**
