@@ -30,3 +30,7 @@ The `ktor` module provides web framework integration for Ktor (server **and clie
    - Methods should return responses wrapped in `ResponseEntity<T>` or direct serializable objects.
    - Error payloads must utilize `MessageDto.error(message)` or `ErrorMessageDto`.
    - Document endpoints with `@Operation`, `@ApiResponses`, and `@ApiResponse` to generate compliant OpenAPI documentation.
+
+6. **WebSockets (`fr.shikkanime.ktor.WebSockets`)**:
+   - Install Ktor WebSockets with `Application.configureWebSockets(...)` supporting `JSON`, `CBOR`, and `PROTOBUF` simultaneously, RFC 7692 `permessage-deflate` compression (`> 256 B` by default, configurable via `compressionEnabled` / `compressionMinimumSize`), and ping/pong every 15 s.
+   - Stream `Flow` / `StateFlow` updates with `Route.webSocketFlow(path, flow, ..., onIncomingText, onIncomingBinary)`; each client negotiates its format independently via `Sec-WebSocket-Protocol` (`json`, `cbor`, `protobuf`), `?format=`, `Accept`, or `defaultFormat` (`JSON`), and lifecycle metrics (`Start`/`End` with duration and sent/received frame & byte counts) are logged per session.

@@ -28,11 +28,10 @@ val ResponseSizeRecorder: ApplicationPlugin<Unit> =
 
             if (bytes != null) {
                 call.attributes.put(ResponseSizeAttribute, bytes.size.toLong())
-            } else {
+            } else if (content is OutgoingContent.ReadChannelContent) {
                 // A streamed payload carries no size anywhere: materialize it once, measure it,
                 // and send the very same bytes.
-                val materialized = (content as OutgoingContent.ReadChannelContent)
-                    .readFrom()
+                val materialized = content.readFrom()
                     .readRemaining()
                     .readByteArray()
 
